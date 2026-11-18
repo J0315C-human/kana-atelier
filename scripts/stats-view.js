@@ -76,7 +76,7 @@ const statsView = (() => {
     const current = sortOrder === 'best' ? 'Best first' : 'Worst first';
     const next = sortOrder === 'best' ? 'Worst first' : 'Best first';
     $('statsSort').textContent = `${current} ↕`;
-    $('statsSort').setAttribute('aria-label', `Sort full stats: ${current}; click to show ${next}`);
+    $('statsSort').setAttribute('aria-label', `Sort stats by symbol: ${current}; click to show ${next}`);
     render(state, script);
   }
 

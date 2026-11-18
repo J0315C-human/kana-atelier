@@ -4,6 +4,8 @@
 
 .section-heading {
   display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
   align-items: end;
   justify-content: space-between;
   padding-bottom: 17px;
@@ -16,13 +18,6 @@
   font-size: 23px;
   letter-spacing: -.04em;
   text-transform: uppercase;
-}
-
-.eyebrow {
-  margin: 0 0 16px;
-  color: var(--accent);
-  font: 500 10px 'DM Mono', monospace;
-  letter-spacing: .14em;
 }
 
 .mono {
@@ -194,6 +189,7 @@
 
 .full-stats-title {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
 }
