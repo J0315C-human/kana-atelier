@@ -1,0 +1,131 @@
+.quiz-card {
+  background: var(--card);
+  border: 3px solid var(--accent);
+  padding: 25px 34px 29px;
+  box-shadow: 8px 8px 0 rgba(36, 92, 69, .45);
+}
+
+.quiz-meta {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+  font: 10px 'DM Mono', monospace;
+  letter-spacing: .12em;
+}
+
+.mode-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--green);
+  font: 11px 'DM Mono', monospace;
+  text-transform: uppercase;
+}
+
+.pulse {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #5ba886;
+  box-shadow: 0 0 0 4px #dcefe7;
+}
+
+.kana {
+  margin: 25px 0 22px;
+  color: var(--accent);
+  font-family: var(--kana-font);
+  font-size: 170px;
+  line-height: 1;
+  text-align: center;
+  text-shadow: 0 0 24px rgba(95, 255, 161, .2);
+  white-space: nowrap;
+}
+
+.answer-line {
+  display: flex;
+  align-items: center;
+  max-width: 450px;
+  margin: auto;
+  padding: 0 2px 9px;
+  border-bottom: 3px solid var(--accent);
+}
+
+.answer-line label {
+  margin-right: 17px;
+  color: var(--muted);
+  font: 10px 'DM Mono', monospace;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.answer-line input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--ink);
+  font-family: 'DM Mono', monospace;
+  font-size: 17px;
+}
+
+.answer-line input::placeholder {
+  color: #8ec7a5;
+  opacity: 1;
+}
+
+.enter-hint {
+  color: #8ec7a5;
+  font-size: 11px;
+}
+
+.feedback {
+  min-height: 28px;
+  margin-top: 19px;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.feedback.correct {
+  color: var(--green);
+}
+
+.feedback.incorrect {
+  color: #ffb3b3;
+}
+
+.next-button {
+  display: block;
+  margin: 5px auto 0;
+  padding: 11px 18px;
+  border: 2px solid #8eeeff;
+  border-radius: 0;
+  background: transparent;
+  color: #8eeeff;
+  font-family: 'DM Mono', monospace;
+  font-size: 12px;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.next-button:hover {
+  background: #8eeeff;
+  color: #07110e;
+}
+
+.next-button span {
+  margin-left: 12px;
+  color: #b6ddca;
+}
+
+@media (max-width: 620px) {
+  .quiz-card {
+    padding: 20px 18px;
+    box-shadow: 5px 5px 0 rgba(36, 92, 69, .45);
+  }
+
+  .kana {
+    font-size: clamp(72px, 24vw, 138px);
+  }
+}

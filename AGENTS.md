@@ -1,18 +1,15 @@
 # Repository Guidelines
 
-## Agent Work Guidelines
 
-- Keep code optimally human-readable, cleanly formatted, and clearly commented.
-- Use good coding guidelines.
-- Less code is good, opt for simplicity and elegance.
 
 ## Project Structure & Module Organization
 
 This is a small, buildless browser application:
 
 - `index.html` contains the page structure and accessible controls.
-- `styles.css` contains the visual styles and responsive layout.
-- `app.js` contains the kana dataset, quiz logic, adaptive weighting, localStorage persistence, and rendering.
+- `app.js` coordinates quiz state, answer timing, and page controls.
+- `scripts/` contains the kana catalog, progress storage and adaptive selection, settings, and stats rendering.
+- `styles/` contains the shared theme and layout, header, settings dialog, quiz, and progress styles. Keep responsive rules with their section.
 - `package.json` defines local development and validation scripts.
 
 There are currently no dedicated test or asset directories. Keep new functionality close to the feature it supports unless the file becomes difficult to navigate.
@@ -21,9 +18,13 @@ There are currently no dedicated test or asset directories. Keep new functionali
 
 Kana Atelier is a focused, client-side kana-recall trainer. It should stay fast, private, dependency-light, and easy to understand: all quiz data and progress remain in the browser, and there is no server or account layer.
 
-- `app.js` owns the canonical kana dataset, hiragana-to-katakana conversion, accepted romaji aliases, quiz state, adaptive question selection, localStorage persistence, and UI rendering.
+- `scripts/kana.js` owns the canonical kana dataset, hiragana-to-katakana conversion, and accepted romaji aliases.
+- `scripts/progress.js` owns adaptive selection, attempt recording, and progress persistence.
+- `scripts/settings.js` owns answer speed, font selection and preloading, and settings persistence.
+- `scripts/stats-view.js` renders progress, missed answers, and sortable per-symbol stats.
+- `app.js` connects these pieces to the quiz controls. The scripts load in dependency order in `index.html`.
 - `index.html` provides the semantic page structure and controls. Keep labels, focus targets, and live feedback accessible when changing the interface.
-- `styles.css` defines the visual system and responsive layout. Preserve the calm, editorial study-tool feel and keep mobile behavior usable.
+- `styles/base.css` defines the shared visual system and page layout. Keep mobile behavior usable when editing section styles.
 
 The quiz flow is intentionally simple: `nextQuestion()` selects a symbol using adaptive weighting, displays it in the chosen script (or randomly chooses a script in Both mode), clears the answer, and focuses the input. Typing checks answers as soon as they are complete. Correct answers record a successful attempt, disable the input, and automatically load the next question after a short pause. Incorrect answers record the mistake and its displayed script, show the expected romaji, and expose the Next button; Enter advances only in this incorrect-answer state. Script and font controls re-render the current view, while progress, accuracy, streaks, history, and per-symbol performance are persisted in localStorage.
 
@@ -34,13 +35,16 @@ When extending the app, favor small state transitions and explicit UI updates ov
 - `npm run start:local` starts Python’s static server at `http://localhost:4173`.
 - `npm start` is an alias for `start:local`.
 - `npm run dev` starts the same local server for development.
-- `npm run check` runs `node --check app.js` to validate JavaScript syntax.
+- `npm run check` runs `node --check` on the entry point and each file in `scripts/`.
 
 No bundler or dependency installation is required. After UI changes, open the local server in a browser and verify both Hiragana and Katakana modes, keyboard behavior, and persistence after reload.
 
 ## Coding Style & Naming Conventions
 
 Use two-space indentation in HTML, CSS, and JavaScript. Prefer plain browser APIs and small, focused functions. Use `camelCase` for JavaScript variables/functions, kebab-case for CSS classes and IDs, and descriptive data attributes such as `data-script`. Keep user-facing text concise and accessible; preserve existing labels, focus behavior, and `aria-live` feedback.
+Keep code optimally human-readable, cleanly formatted, and clearly commented. Add empty lines between logical sections when it would improve readability.
+Use good coding guidelines, separation of concerns, "do one thing and do it well", functional style when possible.
+Less code is good, opt for simplicity and elegance.
 
 ## Testing Guidelines
 
