@@ -104,20 +104,25 @@
   };
   $('statsSort').onclick = () => statsView.toggleSort(progress.state, script);
 
-  function submitWord() {
-    if (locked || settings.dialog.open || current.mode !== 'word') return;
+  function submitAnswer() {
+    if (locked || settings.dialog.open) return;
     const answer = answerInput.value.trim().toLowerCase();
     if (!answer) return;
-    if (wordQuiz.accepts(current.units, answer)) showCorrect(answer);
+    clearTimeout(quizTimer);
+    const accepted = current.mode === 'word'
+      ? wordQuiz.accepts(current.units, answer)
+      : kanaCatalog.acceptedAnswers(current).includes(answer);
+    if (accepted) showCorrect(answer);
     else showIncorrect();
   }
 
   answerInput.addEventListener('input', checkAnswer);
   document.addEventListener('keydown', event => {
     if (event.key !== 'Enter' || settings.dialog.open || event.isComposing) return;
-    if (current.mode === 'word' && !locked && event.target === answerInput) {
+    if (event.repeat) return;
+    if (!locked && event.target === answerInput) {
       event.preventDefault();
-      submitWord();
+      submitAnswer();
       return;
     }
     if (nextButton.hidden) return;

@@ -28,7 +28,7 @@ Kana Atelier is a focused, client-side kana-recall trainer. It should stay fast,
 - `index.html` provides the semantic page structure and controls. Keep labels, focus targets, and live feedback accessible when changing the interface.
 - `styles/base.css` defines the shared visual system and page layout. Keep mobile behavior usable when editing section styles.
 
-Character and Word mode share question-level attempts, streaks, history, and per-symbol stats. Character mode checks complete correct answers immediately and incorrect guesses after a pause. Word mode checks answers only when the learner presses Enter. Correct answers then advance automatically. An incorrect submission shows the expected reading and waits for Next or Enter. Word questions award per-occurrence credit when the best alignments agree. Older history entries without a mode describe character questions.
+Character and Word mode share question-level attempts, streaks, history, and per-symbol stats. Character mode checks complete correct answers immediately, incorrect guesses after a pause, and either answer when the learner presses Enter. Word mode checks answers only when the learner presses Enter. Correct answers then advance automatically. An incorrect submission shows the expected reading and waits for Next or Enter. Word questions award per-occurrence credit when the best alignments agree. Older history entries without a mode describe character questions.
 
 When extending the app, favor small state transitions and explicit UI updates over introducing a framework or broad abstraction. Preserve the distinction between a completed correct answer and an incorrect answer awaiting acknowledgement, since that distinction controls keyboard behavior and user pacing.
 
