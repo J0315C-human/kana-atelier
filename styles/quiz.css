@@ -129,3 +129,14 @@
     font-size: clamp(72px, 24vw, 138px);
   }
 }
+
+.kana.word-prompt {
+  font-size: clamp(32px, 8vw, 84px);
+  line-height: 1.25;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.next-button[hidden] {
+  display: none;
+}

@@ -3,24 +3,33 @@ const statsView = (() => {
   let sortOrder = 'best';
 
   function renderHistory(history) {
-    $('history').innerHTML = history.length
-      ? history.map(entry => {
-        const kana = (entry.script || 'hiragana') === 'katakana'
-          ? kanaCatalog.toKatakana(entry.kana)
-          : entry.kana;
-        const time = new Date(entry.time).toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'});
-        return `<div class="history-item"><span class="history-symbol">${kana}</span>` +
-          `<span class="history-answers"><span class="history-answer">${entry.answer}</span> ` +
-          `<span class="history-expected">(${entry.expected})</span></span>` +
-          `<span class="history-time">${time}</span></div>`;
-      }).join('')
-      : '<p class="empty-state">Your mistakes will appear here.</p>';
+    const list = $('history');
+    list.replaceChildren();
+    if (!history.length) {
+      list.innerHTML = '<p class="empty-state">Your mistakes will appear here.</p>';
+      return;
+    }
+    for (const entry of history) {
+      const row = document.createElement('div');
+      row.className = entry.mode === 'word' ? 'history-item word-mistake' : 'history-item';
+      row.innerHTML = '<span class="history-symbol"></span><span class="history-answers">' +
+        '<span class="history-answer"></span> <span class="history-expected"></span></span>' +
+        '<span class="history-time"></span>';
+      row.querySelector('.history-symbol').textContent = entry.script === 'katakana'
+        ? kanaCatalog.toKatakana(entry.kana) : entry.kana;
+      row.querySelector('.history-answer').textContent = entry.answer;
+      row.querySelector('.history-expected').textContent = '(' + entry.expected + ')';
+      row.querySelector('.history-time').textContent = new Date(entry.time)
+        .toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'});
+      list.append(row);
+    }
   }
 
   function renderSymbols(stats, script) {
     const counts = {strong: 0, learning: 0, 'needs-work': 0, new: 0};
-    const symbols = kanaCatalog.items.map((item, index) => {
-      const result = stats[item.romaji] || {correct: 0, total: 0};
+    const practicedExtras = wordQuiz.extraSymbols.filter(symbol => stats[symbol.key]);
+    const symbols = [...kanaCatalog.items, ...practicedExtras].map((item, index) => {
+      const result = stats[item.key || item.romaji] || {correct: 0, total: 0};
       const accuracy = result.total ? Math.round(result.correct / result.total * 100) : null;
       const level = accuracy === null ? 'new' : accuracy >= 90 ? 'strong' : accuracy >= 50 ? 'learning' : 'needs-work';
       counts[level]++;

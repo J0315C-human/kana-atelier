@@ -9,7 +9,7 @@ const settings = (() => {
     ['Zen Maru Gothic', "'Zen Maru Gothic',sans-serif"],
     ['Random', null]
   ];
-  const kanaCharacters = [...new Set(kanaCatalog.items.map(({kana}) => kana + kanaCatalog.toKatakana(kana)).join(''))].join('');
+  const kanaCharacters = [...new Set([...kanaCatalog.items, ...wordQuiz.extraSymbols].map(({kana}) => kana + kanaCatalog.toKatakana(kana)).join(''))].join('');
 
   // Request the web font subsets used by both scripts before the user switches fonts.
   const preloadedFonts = fontOptions.slice(0, -1).map(([name]) =>
@@ -19,12 +19,15 @@ const settings = (() => {
 
   const dialog = $('settings-dialog');
   const speedControl = $('answer-speed');
+  const modeControl = $('quiz-mode');
   const fontButton = $('fontSwitch');
   const fontLabel = fontButton.querySelector('span');
   const header = document.querySelector('.topbar');
   const actions = document.querySelector('.header-actions');
   const brandText = document.querySelector('.brand-copy');
   const savedSettings = readSettings();
+  modeControl.value = savedSettings.mode === 'word' ? 'word' : 'character';
+  speedControl.disabled = modeControl.value === 'word';
   let fontIndex = Math.max(0, fontOptions.findIndex(([name]) => name === savedSettings.font));
   if (Array.from(speedControl.options).some(option => option.value === savedSettings.answerSpeed)) {
     speedControl.value = savedSettings.answerSpeed;
@@ -40,6 +43,7 @@ const settings = (() => {
 
   function saveSettings() {
     localStorage.setItem(storageKey, JSON.stringify({
+      mode: modeControl.value,
       answerSpeed: speedControl.value,
       font: fontOptions[fontIndex][0]
     }));
@@ -92,6 +96,10 @@ const settings = (() => {
     fontButton.onclick = cycleFont;
     new ResizeObserver(fitFontLabel).observe(header);
     document.fonts.addEventListener('loadingdone', fitFontLabel);
+    modeControl.addEventListener('change', () => {
+      speedControl.disabled = modeControl.value === 'word';
+      saveSettings();
+    });
     speedControl.addEventListener('change', saveSettings);
     if (fontOptions[fontIndex][1] !== null) applyFont();
     updateFontButton();
@@ -99,6 +107,7 @@ const settings = (() => {
 
   return {
     dialog,
+    get mode() { return modeControl.value; },
     get answerSpeed() { return Number(speedControl.value); },
     applyQuestionFont,
     initialize

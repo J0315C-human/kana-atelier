@@ -6,19 +6,21 @@
   const scriptButtons = document.querySelectorAll('[data-script]');
 
   let script = 'both';
-  let currentScript = 'hiragana';
   let current;
   let locked = false;
   let quizTimer;
+  let modeChanged = false;
 
   function nextQuestion() {
     clearTimeout(quizTimer);
     locked = false;
-    current = progress.selectQuestion();
-    currentScript = script === 'both' ? (Math.random() < 0.5 ? 'hiragana' : 'katakana') : script;
-    $('kana').textContent = currentScript === 'katakana' ? kanaCatalog.toKatakana(current.kana) : current.kana;
+    current = progress.selectQuestion(settings.mode, script);
+    const isWord = current.mode === 'word';
+    $('answer-hint').hidden = isWord;
+    $('kana').classList.toggle('word-prompt', isWord);
+    $('kana').textContent = current.prompt;
     settings.applyQuestionFont();
-    $('category').textContent = current.category.toUpperCase();
+    $('category').textContent = (isWord ? 'Word' : current.category).toUpperCase();
     $('progress').textContent = `QUESTION ${String(progress.state.attempts + 1).padStart(2, '0')}`;
     answerInput.value = '';
     answerInput.disabled = false;
@@ -29,7 +31,7 @@
   }
 
   function checkAnswer() {
-    if (locked || settings.dialog.open) return;
+    if (locked || settings.dialog.open || current.mode === 'word') return;
     clearTimeout(quizTimer);
 
     const answer = answerInput.value.trim().toLowerCase();
@@ -42,8 +44,12 @@
       return;
     }
 
+    showCorrect(answer);
+  }
+
+  function showCorrect(answer) {
     locked = true;
-    progress.recordCorrect(current);
+    progress.record(current, true, answer);
     feedback.textContent = 'Correct — nice recall.';
     feedback.className = 'feedback correct';
     answerInput.disabled = true;
@@ -56,7 +62,7 @@
     if (locked || !answer) return;
 
     locked = true;
-    progress.recordIncorrect(current, currentScript, answer);
+    progress.record(current, false, answer);
     feedback.innerHTML = `Not quite. The answer is <strong>${current.romaji}</strong>`;
     feedback.className = 'feedback incorrect';
     answerInput.disabled = true;
@@ -78,7 +84,18 @@
     if (!locked) clearTimeout(quizTimer);
     settings.dialog.showModal();
   };
-  settings.dialog.addEventListener('close', checkAnswer);
+  $('quiz-mode').addEventListener('change', () => {
+    clearTimeout(quizTimer);
+    modeChanged = true;
+  });
+  settings.dialog.addEventListener('close', () => {
+    if (modeChanged) {
+      modeChanged = false;
+      nextQuestion();
+    } else {
+      checkAnswer();
+    }
+  });
   $('reset-progress').onclick = () => {
     if (confirm('Reset all local progress?')) {
       progress.reset();
@@ -87,9 +104,23 @@
   };
   $('statsSort').onclick = () => statsView.toggleSort(progress.state, script);
 
+  function submitWord() {
+    if (locked || settings.dialog.open || current.mode !== 'word') return;
+    const answer = answerInput.value.trim().toLowerCase();
+    if (!answer) return;
+    if (wordQuiz.accepts(current.units, answer)) showCorrect(answer);
+    else showIncorrect();
+  }
+
   answerInput.addEventListener('input', checkAnswer);
   document.addEventListener('keydown', event => {
-    if (event.key !== 'Enter' || settings.dialog.open || nextButton.hidden) return;
+    if (event.key !== 'Enter' || settings.dialog.open || event.isComposing) return;
+    if (current.mode === 'word' && !locked && event.target === answerInput) {
+      event.preventDefault();
+      submitWord();
+      return;
+    }
+    if (nextButton.hidden) return;
     if (document.activeElement.matches('button, a')) return;
 
     event.preventDefault();

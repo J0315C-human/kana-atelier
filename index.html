@@ -39,7 +39,7 @@
         あ
       </div>
       <div class="answer-line">
-        <label for="answer">Romaji</label><input id="answer" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="type the sound…"><span class="enter-hint">auto-checks</span>
+        <label for="answer">Romaji</label><input id="answer" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="type the sound…"><span id="answer-hint" class="enter-hint">auto-checks</span>
       </div>
       <div id="feedback" class="feedback" role="status"></div><button id="next" class="next-button" hidden="">Next question <span>→</span></button>
     </section>
@@ -100,6 +100,11 @@
   </main>
   <dialog id="settings-dialog" class="settings-dialog" aria-labelledby="settings-title">
     <h2 id="settings-title">Settings</h2>
+    <label for="quiz-mode">Mode</label>
+    <select id="quiz-mode">
+      <option value="character">Character</option>
+      <option value="word">Word</option>
+    </select>
     <label for="answer-speed">Answer checking speed</label>
     <select id="answer-speed" autofocus>
       <option value="0.5">Lightning</option>
@@ -113,6 +118,8 @@
     </form>
   </dialog>
   <script src="scripts/kana.js"></script>
+  <script src="data/words.js"></script>
+  <script src="scripts/words.js"></script>
   <script src="scripts/progress.js"></script>
   <script src="scripts/settings.js"></script>
   <script src="scripts/stats-view.js"></script>

@@ -7,6 +7,6 @@
     "start": "npm run start:local",
     "start:local": "python3 -m http.server 4173",
     "dev": "python3 -m http.server 4173",
-    "check": "for file in app.js scripts/*.js; do node --check \"$file\" || exit 1; done"
+    "check": "for file in app.js scripts/*.js data/*.js; do node --check \"$file\" || exit 1; done"
   }
 }

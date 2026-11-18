@@ -215,6 +215,7 @@
 }
 
 .symbol-romaji {
+  overflow-wrap: anywhere;
   width: 42px;
   flex: none;
 }
@@ -281,4 +282,15 @@
   .legend {
     flex-wrap: wrap;
   }
+}
+
+.word-mistake {
+  flex-wrap: wrap;
+}
+
+.word-mistake .history-symbol {
+  display: block;
+  width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }

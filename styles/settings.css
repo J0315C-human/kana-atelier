@@ -65,3 +65,8 @@
   outline: 2px solid var(--cyan);
   outline-offset: 2px;
 }
+
+.settings-dialog select + label {
+  display: block;
+  margin-top: 16px;
+}

@@ -19,14 +19,16 @@ There are currently no dedicated test or asset directories. Keep new functionali
 Kana Atelier is a focused, client-side kana-recall trainer. It should stay fast, private, dependency-light, and easy to understand: all quiz data and progress remain in the browser, and there is no server or account layer.
 
 - `scripts/kana.js` owns the canonical kana dataset, hiragana-to-katakana conversion, and accepted romaji aliases.
+- `data/words.js` contains the frequency-ranked hiragana and katakana word lists. The upstream data notice is in `data/wordfreq-NOTICE.md`.
+- `scripts/words.js` segments word prompts, matches romaji variants, and aligns mistakes to individual kana units.
 - `scripts/progress.js` owns adaptive selection, attempt recording, and progress persistence.
-- `scripts/settings.js` owns answer speed, font selection and preloading, and settings persistence.
+- `scripts/settings.js` owns quiz mode, answer speed, font selection and preloading, and settings persistence.
 - `scripts/stats-view.js` renders progress, missed answers, and sortable per-symbol stats.
 - `app.js` connects these pieces to the quiz controls. The scripts load in dependency order in `index.html`.
 - `index.html` provides the semantic page structure and controls. Keep labels, focus targets, and live feedback accessible when changing the interface.
 - `styles/base.css` defines the shared visual system and page layout. Keep mobile behavior usable when editing section styles.
 
-The quiz flow is intentionally simple: `nextQuestion()` selects a symbol using adaptive weighting, displays it in the chosen script (or randomly chooses a script in Both mode), clears the answer, and focuses the input. Typing checks answers as soon as they are complete. Correct answers record a successful attempt, disable the input, and automatically load the next question after a short pause. Incorrect answers record the mistake and its displayed script, show the expected romaji, and expose the Next button; Enter advances only in this incorrect-answer state. Script and font controls re-render the current view, while progress, accuracy, streaks, history, and per-symbol performance are persisted in localStorage.
+Character and Word mode share question-level attempts, streaks, history, and per-symbol stats. Character mode checks complete correct answers immediately and incorrect guesses after a pause. Word mode checks answers only when the learner presses Enter. Correct answers then advance automatically. An incorrect submission shows the expected reading and waits for Next or Enter. Word questions award per-occurrence credit when the best alignments agree. Older history entries without a mode describe character questions.
 
 When extending the app, favor small state transitions and explicit UI updates over introducing a framework or broad abstraction. Preserve the distinction between a completed correct answer and an incorrect answer awaiting acknowledgement, since that distinction controls keyboard behavior and user pacing.
 
@@ -35,7 +37,7 @@ When extending the app, favor small state transitions and explicit UI updates ov
 - `npm run start:local` starts Python’s static server at `http://localhost:4173`.
 - `npm start` is an alias for `start:local`.
 - `npm run dev` starts the same local server for development.
-- `npm run check` runs `node --check` on the entry point and each file in `scripts/`.
+- `npm run check` runs `node --check` on the entry point and JavaScript files in `scripts/` and `data/`.
 
 No bundler or dependency installation is required. After UI changes, open the local server in a browser and verify both Hiragana and Katakana modes, keyboard behavior, and persistence after reload.
 
