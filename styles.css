@@ -96,9 +96,9 @@ margin:auto;
 padding:28px 42px 40px
 }
 .topbar{
-display:flex;
+display:grid;
+grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
 align-items:center;
-justify-content:space-between;
 gap:16px;
 border-bottom:3px solid var(--line);
 padding-bottom:16px;
@@ -115,6 +115,7 @@ letter-spacing:-.02em;
 white-space:nowrap
 }
 .brand h1{margin:0;font-size:12px;line-height:1.2}
+.brand-copy{display:flex;flex-direction:column;gap:3px}
 .brand-tagline{color:var(--muted);font-size:11px;white-space:nowrap}
 .brand-mark{
 display:grid;
@@ -137,7 +138,8 @@ cursor:pointer
 .text-button:hover{
 color:var(--accent)
 }
-.header-controls{display:flex;align-items:center;justify-content:flex-end;gap:12px}
+.header-actions{display:flex;align-items:center;justify-self:end;gap:12px}
+.topbar .segmented{justify-self:center}
 .eyebrow{
 font:500 10px 'DM Mono',monospace;
 letter-spacing:.14em;
@@ -285,6 +287,19 @@ font-size:23px;
 letter-spacing:-.04em;
 margin:0
 }
+.full-stats-title{display:flex;align-items:center;gap:12px}
+.sort-button{
+border:1px solid var(--line);
+background:transparent;
+color:var(--cyan);
+padding:5px 8px;
+font:10px 'DM Mono',monospace;
+text-transform:uppercase;
+white-space:nowrap;
+cursor:pointer
+}
+.sort-button:hover{border-color:var(--cyan)}
+.sort-button:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
 .mono{
 font:10px 'DM Mono',monospace;
 color:var(--muted);
@@ -387,14 +402,18 @@ color:#9aa9a1;
 font-size:11px
 }
 @media(max-width:1020px){
-.topbar{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px 8px}
-.brand-tagline{display:none}
-.header-controls{display:contents}
-.segmented{grid-column:1/-1;grid-row:2}
+.topbar{grid-template-columns:minmax(0,1fr) auto;gap:12px 8px}
+.topbar .segmented{grid-column:1/-1;grid-row:2}
 .choice{flex:1;padding:9px 6px;font-size:10px}
-.font-button{grid-column:2;grid-row:1;white-space:nowrap}
+.header-actions{grid-column:2;grid-row:1}
+.font-button{white-space:nowrap}
 .font-button span,.reset-label{display:none}
-.text-button{grid-column:3;grid-row:1;white-space:nowrap}
+.text-button{white-space:nowrap}
+}
+@media(max-width:360px){
+.topbar{grid-template-columns:1fr}
+.header-actions{grid-column:1;grid-row:2}
+.topbar .segmented{grid-column:1;grid-row:3;justify-self:stretch}
 }
 @media(max-width:620px){
 .shell{

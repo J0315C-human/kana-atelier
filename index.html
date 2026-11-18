@@ -13,14 +13,16 @@
 <body>
   <main class="shell">
     <header class="topbar">
-      <a class="brand" href="."><span class="brand-mark">か</span><h1>Kana Atelier</h1></a>
-      <span class="brand-tagline">Make kana feel natural.</span>
-      <div class="header-controls">
-        <div class="segmented" role="group" aria-label="Quiz script">
-          <button class="choice active" data-script="both">Both scripts</button>
-          <button class="choice" data-script="hiragana">Hiragana</button>
-          <button class="choice" data-script="katakana">Katakana</button>
-        </div>
+      <a class="brand" href=".">
+        <span class="brand-mark">か</span>
+        <span class="brand-copy"><h1>Kana Atelier</h1><span class="brand-tagline">Make kana feel natural.</span></span>
+      </a>
+      <div class="segmented" role="group" aria-label="Quiz script">
+        <button class="choice active" data-script="both">Both scripts</button>
+        <button class="choice" data-script="hiragana">Hiragana</button>
+        <button class="choice" data-script="katakana">Katakana</button>
+      </div>
+      <div class="header-actions">
         <button id="fontSwitch" class="font-button" aria-label="Change kana font; current font: Shippori Mincho">Aa <span>Shippori Mincho</span> ↻</button>
         <button id="resetStats" class="text-button" aria-label="Reset progress">Reset <span class="reset-label">progress</span></button>
       </div>
@@ -85,7 +87,10 @@
         <div class="section-heading">
           <div>
             <p class="eyebrow">SYMBOL BY SYMBOL</p>
-            <h2>Full stats</h2>
+            <div class="full-stats-title">
+              <h2>Full stats</h2>
+              <button id="statsSort" class="sort-button" aria-label="Sort full stats: Best first; click to show Worst first">Best first ↕</button>
+            </div>
           </div><span class="mono">ACCURACY</span>
         </div>
         <div id="symbolStats" class="symbol-list"></div>

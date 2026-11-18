@@ -149,7 +149,30 @@ const all = Object.entries(groups).flatMap(([category, items]) => items.map(([ka
 const state = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || {stats:{}, attempts:0, correct:0, streak:0, best:0, history:[]};
 state.history = state.history || [];
 let script = 'both', currentScript = 'hiragana', current, locked = false;
+let statsSort = 'best';
 const $ = id => document.getElementById(id);
+const fontOptions = [
+  ['Shippori Mincho', "'Shippori Mincho',serif"],
+  ['Noto Serif JP', "'Noto Serif JP',serif"],
+  ['Klee One', "'Klee One',cursive"],
+  ['Noto Sans JP', "'Noto Sans JP',sans-serif"],
+  ['Zen Maru Gothic', "'Zen Maru Gothic',sans-serif"],
+  ['Random', null]
+];
+let fontIndex = 0;
+
+function applyFont() {
+  const selectedFont = fontOptions[fontIndex][1];
+  if (selectedFont) {
+    document.documentElement.style.setProperty('--kana-font', selectedFont);
+    $('kana').style.fontFamily = '';
+    return;
+  }
+
+  const randomIndex = Math.floor(Math.random() * (fontOptions.length - 1));
+  $('kana').style.fontFamily = fontOptions[randomIndex][1];
+}
+
 function save(){localStorage.setItem(STORAGE_KEY, JSON.stringify(state));}
 function select(){const weighted=all.flatMap(x=>{const s=state.stats[x.romaji]||{correct:0,total:0};
 const acc=s.total?s.correct/s.total:0;
@@ -159,6 +182,7 @@ function nextQuestion(){locked=false;
 current=select();
 currentScript=script==='both'?(Math.random()<0.5?'hiragana':'katakana'):script;
 $('kana').textContent=currentScript==='katakana'?katakana(current.kana):current.kana;
+if (fontOptions[fontIndex][1] === null) applyFont();
 $('category').textContent=current.category.toUpperCase();
 $('progress').textContent=`QUESTION ${String(state.attempts+1).padStart(2,'0')}`;
 $('answer').value='';
@@ -207,11 +231,22 @@ $('best').textContent=state.best;
 $('attemptsLabel').textContent=`${state.attempts} ${state.attempts===1?'attempt':'attempts'}`;
 $('history').innerHTML=state.history.length?state.history.map(x=>`<div class="history-item"><span class="history-symbol">${(x.script||'hiragana')==='katakana'?katakana(x.kana):x.kana}</span><span class="history-answer">${x.answer}</span><span class="history-expected">${x.expected}</span><span class="history-time">${new Date(x.time).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}</span></div>`).join(''):'<p class="empty-state">Your mistakes will appear here.</p>';
 const counts={strong:0,learning:0,'needs-work':0,new:0};
-$('symbolStats').innerHTML=all.map(x=>{const s=state.stats[x.romaji]||{correct:0,total:0};
-const a=s.total?Math.round(s.correct/s.total*100):null;
-const level=a===null?'new':a>=90?'strong':a>=50?'learning':'needs-work';
-counts[level]++;
-return `<div class="symbol-row"><span class="symbol-kana">${script==='katakana'?katakana(x.kana):x.kana}</span><span class="symbol-romaji">${x.romaji}</span><span class="symbol-bar ${level}"><i style="width:${a||0}%"></i></span><span class="symbol-pct">${a===null?'—':a+'%'}</span></div>`}).join('');
+const symbols=all.map((item,index)=>{
+  const stats=state.stats[item.romaji]||{correct:0,total:0};
+  const accuracy=stats.total?Math.round(stats.correct/stats.total*100):null;
+  const level=accuracy===null?'new':accuracy>=90?'strong':accuracy>=50?'learning':'needs-work';
+  counts[level]++;
+  return {item,index,accuracy,level};
+});
+symbols.sort((a,b)=>{
+  if(a.accuracy===null)return b.accuracy===null?a.index-b.index:1;
+  if(b.accuracy===null)return -1;
+  const difference=statsSort==='best'?b.accuracy-a.accuracy:a.accuracy-b.accuracy;
+  return difference||a.index-b.index;
+});
+$('symbolStats').innerHTML=symbols.map(({item,accuracy,level})=>
+  `<div class="symbol-row"><span class="symbol-kana">${script==='katakana'?katakana(item.kana):item.kana}</span><span class="symbol-romaji">${item.romaji}</span><span class="symbol-bar ${level}"><i style="width:${accuracy||0}%"></i></span><span class="symbol-pct">${accuracy===null?'—':accuracy+'%'}</span></div>`
+).join('');
 Object.entries(counts).forEach(([level,count])=>{const segment=$('symbolBreakdown').querySelector(`.${level}`);
 segment.hidden=count===0;
 segment.style.flexGrow=count;});
@@ -225,16 +260,18 @@ b.classList.add('active');
 script=b.dataset.script;
 renderStats();
 nextQuestion();});
-let fontIndex=0;
-const fontOptions=[['Shippori Mincho',"'Shippori Mincho',serif"],
-    ['Noto Serif JP',"'Noto Serif JP',serif"],
-    ['Klee One',"'Klee One',cursive"],
-    ['Noto Sans JP',"'Noto Sans JP',sans-serif"],
-    ['Zen Maru Gothic',"'Zen Maru Gothic',sans-serif"]];
 $('fontSwitch').onclick=()=>{fontIndex=(fontIndex+1)%fontOptions.length;
-document.documentElement.style.setProperty('--kana-font',fontOptions[fontIndex][1]);
+applyFont();
 $('fontSwitch').setAttribute('aria-label',`Change kana font; current font: ${fontOptions[fontIndex][0]}`);
 $('fontSwitch').innerHTML=`Aa <span>${fontOptions[fontIndex][0]}</span> ↻`;};
+$('statsSort').onclick=()=>{
+  statsSort=statsSort==='best'?'worst':'best';
+  const current=statsSort==='best'?'Best first':'Worst first';
+  const next=statsSort==='best'?'Worst first':'Best first';
+  $('statsSort').textContent=`${current} ↕`;
+  $('statsSort').setAttribute('aria-label',`Sort full stats: ${current}; click to show ${next}`);
+  renderStats();
+};
 $('answer').addEventListener('input',check);
 document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;
 e.preventDefault();
