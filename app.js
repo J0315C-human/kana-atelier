@@ -21,7 +21,7 @@
     $('kana').textContent = current.prompt;
     settings.applyQuestionFont();
     $('category').textContent = (isWord ? 'Word' : current.category).toUpperCase();
-    $('progress').textContent = `QUESTION ${String(progress.state.attempts + 1).padStart(2, '0')}`;
+    $('progress').textContent = `QUESTION ${String(progress.summary(script).attempts + 1).padStart(2, '0')}`;
     answerInput.value = '';
     answerInput.disabled = false;
     feedback.textContent = '';
@@ -53,7 +53,7 @@
     feedback.textContent = 'Correct — nice recall.';
     feedback.className = 'feedback correct';
     answerInput.disabled = true;
-    statsView.render(progress.state, script);
+    statsView.render(progress.summary(script), script);
     quizTimer = setTimeout(nextQuestion, 650);
   }
 
@@ -67,7 +67,7 @@
     feedback.className = 'feedback incorrect';
     answerInput.disabled = true;
     nextButton.hidden = false;
-    statsView.render(progress.state, script);
+    statsView.render(progress.summary(script), script);
   }
 
   scriptButtons.forEach(button => {
@@ -75,7 +75,7 @@
       scriptButtons.forEach(choice => choice.classList.remove('active'));
       button.classList.add('active');
       script = button.dataset.script;
-      statsView.render(progress.state, script);
+      statsView.render(progress.summary(script), script);
       nextQuestion();
     };
   });
@@ -102,7 +102,7 @@
       location.reload();
     }
   };
-  $('statsSort').onclick = () => statsView.toggleSort(progress.state, script);
+  $('statsSort').onclick = () => statsView.toggleSort(progress.summary(script), script);
 
   function submitAnswer() {
     if (locked || settings.dialog.open) return;
@@ -134,6 +134,6 @@
   nextButton.onclick = nextQuestion;
 
   settings.initialize();
-  statsView.render(progress.state, script);
+  statsView.render(progress.summary(script), script);
   nextQuestion();
 })();

@@ -1,9 +1,22 @@
 const progress = (() => {
   const storageKey = 'kana-atelier-progress-v1';
-  const state = JSON.parse(localStorage.getItem(storageKey) || 'null') || {
+  const emptySummary = () => ({
     stats: {}, attempts: 0, correct: 0, streak: 0, best: 0, history: []
-  };
+  });
+  const state = JSON.parse(localStorage.getItem(storageKey) || 'null') || emptySummary();
   state.history = state.history || [];
+  state.byScript = state.byScript || {};
+  for (const script of ['hiragana', 'katakana']) {
+    state.byScript[script] = state.byScript[script] || {
+      ...emptySummary(),
+      // Older progress only has combined totals, but mistakes include their script.
+      history: state.history.filter(entry => entry.script === script)
+    };
+  }
+
+  function summary(scriptChoice) {
+    return scriptChoice === 'both' ? state : state.byScript[scriptChoice];
+  }
 
   function weight(symbol) {
     const stats = state.stats[symbol.key || symbol.romaji];
@@ -35,30 +48,35 @@ const progress = (() => {
     return {...item, prompt, script, mode, units: [{symbol: item}]};
   }
 
-  function record(question, correct, answer) {
-    const scores = correct ? question.units.map(() => true)
-      : question.mode === 'word' ? wordQuiz.scoreMistake(question.units, answer) : [false];
+  function recordIn(summary, question, correct, answer, scores) {
     question.units.forEach(({symbol}, index) => {
       if (scores[index] === null) return;
       const key = symbol.key || symbol.romaji;
-      const stats = state.stats[key] || {correct: 0, total: 0};
+      const stats = summary.stats[key] || {correct: 0, total: 0};
       stats.total++;
       if (scores[index]) stats.correct++;
-      state.stats[key] = stats;
+      summary.stats[key] = stats;
     });
-    state.attempts++;
+    summary.attempts++;
     if (correct) {
-      state.correct++;
-      state.streak++;
-      state.best = Math.max(state.best, state.streak);
+      summary.correct++;
+      summary.streak++;
+      summary.best = Math.max(summary.best, summary.streak);
     } else {
-      state.streak = 0;
-      state.history.unshift({
+      summary.streak = 0;
+      summary.history.unshift({
         mode: question.mode, kana: question.prompt, script: question.script,
         answer, expected: question.romaji, time: Date.now()
       });
-      state.history = state.history.slice(0, 12);
+      summary.history = summary.history.slice(0, 12);
     }
+  }
+
+  function record(question, correct, answer) {
+    const scores = correct ? question.units.map(() => true)
+      : question.mode === 'word' ? wordQuiz.scoreMistake(question.units, answer) : [false];
+    recordIn(state, question, correct, answer, scores);
+    recordIn(state.byScript[question.script], question, correct, answer, scores);
     localStorage.setItem(storageKey, JSON.stringify(state));
   }
 
@@ -66,5 +84,5 @@ const progress = (() => {
     localStorage.removeItem(storageKey);
   }
 
-  return {state, selectQuestion, record, reset};
+  return {state, summary, selectQuestion, record, reset};
 })();

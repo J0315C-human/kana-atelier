@@ -21,7 +21,7 @@ Kana Atelier is a focused, client-side kana-recall trainer. It should stay fast,
 - `scripts/kana.js` owns the canonical kana dataset, hiragana-to-katakana conversion, and accepted romaji aliases.
 - `data/words.js` contains the frequency-ranked hiragana and katakana word lists. The upstream data notice is in `data/wordfreq-NOTICE.md`.
 - `scripts/words.js` segments word prompts, matches romaji variants, and aligns mistakes to individual kana units.
-- `scripts/progress.js` owns adaptive selection, attempt recording, and progress persistence.
+- `scripts/progress.js` owns adaptive selection, attempt recording, combined and per-script summaries, and progress persistence.
 - `scripts/settings.js` owns quiz mode, answer speed, font selection and preloading, and settings persistence.
 - `scripts/stats-view.js` renders progress, missed answers, and sortable per-symbol stats.
 - `app.js` connects these pieces to the quiz controls. The scripts load in dependency order in `index.html`.
@@ -29,6 +29,8 @@ Kana Atelier is a focused, client-side kana-recall trainer. It should stay fast,
 - `styles/base.css` defines the shared visual system and page layout. Keep mobile behavior usable when editing section styles.
 
 Character and Word mode share question-level attempts, streaks, history, and per-symbol stats. Character mode checks complete correct answers immediately, incorrect guesses after a pause, and either answer when the learner presses Enter. Word mode checks answers only when the learner presses Enter. Correct answers then advance automatically. An incorrect submission shows the expected reading and waits for Next or Enter. Word questions award per-occurrence credit when the best alignments agree. Older history entries without a mode describe character questions.
+
+The selected script filters all displayed progress. Both scripts uses combined totals; Hiragana and Katakana use their own attempts, accuracy, streaks, mistake history, and symbol stats. Adaptive question weighting still uses combined symbol stats. Older saved progress has combined totals only, so script-specific totals begin with newly recorded answers; its tagged mistakes remain visible in the matching script view.
 
 When extending the app, favor small state transitions and explicit UI updates over introducing a framework or broad abstraction. Preserve the distinction between a completed correct answer and an incorrect answer awaiting acknowledgement, since that distinction controls keyboard behavior and user pacing.
 
