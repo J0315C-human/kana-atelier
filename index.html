@@ -24,7 +24,7 @@
       </div>
       <div class="header-actions">
         <button id="fontSwitch" class="font-button" aria-label="Change kana font; current font: Shippori Mincho">Aa <span>Shippori Mincho</span> ↻</button>
-        <button id="resetStats" class="text-button" aria-label="Reset progress">Reset <span class="reset-label">progress</span></button>
+        <button id="settings-button" class="settings-button" type="button" aria-label="Settings" aria-haspopup="dialog" aria-controls="settings-dialog">⚙︎</button>
       </div>
     </header>
     <section class="quiz-card" aria-live="polite">
@@ -100,6 +100,20 @@
       <span>Progress is saved privately in this browser.</span><span class="mono">v1.0 / LOCAL ONLY</span>
     </footer>
   </main>
+  <dialog id="settings-dialog" class="settings-dialog" aria-labelledby="settings-title">
+    <h2 id="settings-title">Settings</h2>
+    <label for="answer-speed">Answer checking speed</label>
+    <select id="answer-speed" autofocus>
+      <option value="0.5">Lightning</option>
+      <option value="1" selected>Fast</option>
+      <option value="2">Normal</option>
+      <option value="4">Slow</option>
+    </select>
+    <form method="dialog">
+      <button id="reset-progress" class="reset-button" type="button">Reset progress</button>
+      <button type="submit">Done</button>
+    </form>
+  </dialog>
   <script src="app.js"></script>
 </body>
 </html>

@@ -38,11 +38,9 @@ body {
 }
 
 .shell { max-width: 1120px; }
-.brand, .text-button, .stat-label, .stat small, footer { color: var(--muted); }
+.brand, .stat-label, .stat small, footer { color: var(--muted); }
 .brand { text-transform: uppercase; letter-spacing: .08em; font-size: 12px; }
 .brand-mark { border-radius: 0; border: 2px solid var(--accent); background: transparent; color: var(--accent); }
-.text-button { text-transform: uppercase; letter-spacing: .08em; }
-.text-button:hover { color: var(--danger); }
 .eyebrow, .mono, .quiz-meta, .answer-line label { color: var(--cyan); }
 .mode-note { color: var(--accent); text-transform: uppercase; }
 .pulse { border-radius: 0; background: var(--accent); box-shadow: 0 0 0 4px rgba(95,255,161,.12); }
@@ -97,7 +95,7 @@ padding:28px 42px 40px
 }
 .topbar{
 display:grid;
-grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+grid-template-columns:minmax(0,1fr) auto minmax(max-content,1fr);
 align-items:center;
 gap:16px;
 border-bottom:3px solid var(--line);
@@ -115,30 +113,21 @@ letter-spacing:-.02em;
 white-space:nowrap
 }
 .brand h1{margin:0;font-size:12px;line-height:1.2}
-.brand-copy{display:flex;flex-direction:column;gap:3px}
-.brand-tagline{color:var(--muted);font-size:11px;white-space:nowrap}
+.brand-copy{display:flex;flex-direction:column;gap:3px;min-width:0}
+.brand-tagline{color:var(--muted);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .brand-mark{
 display:grid;
 place-items:center;
 width:32px;
 height:32px;
+flex:none;
 border-radius:10px;
 background:var(--ink);
 color:#fff;
 font-family:'Shippori Mincho',serif;
 font-size:19px
 }
-.text-button{
-border:0;
-background:none;
-color:var(--muted);
-font-size:12px;
-cursor:pointer
-}
-.text-button:hover{
-color:var(--accent)
-}
-.header-actions{display:flex;align-items:center;justify-self:end;gap:12px}
+.header-actions{display:flex;align-items:center;justify-self:end;gap:12px;white-space:nowrap}
 .topbar .segmented{justify-self:center}
 .eyebrow{
 font:500 10px 'DM Mono',monospace;
@@ -167,7 +156,7 @@ background:var(--accent);
 color:var(--paper);
 font-weight:600
 }
-.font-button{
+.font-button, .settings-button{
 border:2px solid var(--line);
 background:var(--card);
 color:var(--cyan);
@@ -177,6 +166,69 @@ text-transform:uppercase;
 cursor:pointer
 }
 .font-button span{color:var(--accent);margin:0 4px}
+.settings-button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  font: 21px/1 system-ui, sans-serif;
+}
+.settings-dialog {
+  width: min(360px, calc(100% - 32px));
+  padding: 24px;
+  border: 2px solid var(--accent);
+  background: var(--card);
+  color: var(--ink);
+  color-scheme: dark;
+  box-shadow: 5px 5px 0 var(--line);
+  font: 14px 'DM Mono', monospace;
+}
+.settings-dialog::backdrop { background: rgb(7 17 14 / 80%); }
+.settings-dialog h2 {
+  margin: 0 0 22px;
+  color: var(--accent);
+  font-size: 20px;
+}
+.settings-dialog select, .settings-dialog button {
+  padding: 8px 12px;
+  border: 2px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+.settings-dialog select {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+}
+.settings-dialog form {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 20px;
+}
+.settings-dialog button, .settings-button:hover {
+  border-color: var(--cyan);
+}
+.settings-dialog button:hover {
+  background: var(--cyan);
+  color: var(--paper);
+}
+.settings-dialog .reset-button {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+.settings-dialog .reset-button:hover {
+  background: var(--danger);
+  color: var(--paper);
+}
+.settings-button:focus-visible, .settings-dialog :focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+}
 .mode-note{
 font:11px 'DM Mono',monospace;
 color:var(--green);
@@ -406,10 +458,8 @@ font-size:11px
 .topbar{grid-template-columns:minmax(0,1fr) auto;gap:12px 8px}
 .topbar .segmented{grid-column:1/-1;grid-row:2}
 .choice{flex:1;padding:9px 6px;font-size:10px}
-.header-actions{grid-column:2;grid-row:1}
-.font-button{white-space:nowrap}
-.font-button span,.reset-label{display:none}
-.text-button{white-space:nowrap}
+.header-actions{grid-column:2;grid-row:1;gap:8px}
+.font-button span{display:none}
 }
 @media(max-width:360px){
 .topbar{grid-template-columns:1fr}
@@ -461,9 +511,8 @@ flex-direction:column
 }
 
 body { background-color: var(--paper); color: var(--ink); }
-.brand, .text-button, .stat-label, .stat small, footer { color: var(--muted); }
+.brand, .stat-label, .stat small, footer { color: var(--muted); }
 .brand-mark { background: transparent; border: 2px solid var(--accent); color: var(--accent); border-radius: 0; }
-.text-button:hover { color: #ff9a9a; }
 .quiz-card { background: var(--card); border: 3px solid var(--accent); border-radius: 0; box-shadow: 8px 8px 0 rgba(36, 92, 69, .45); }
 .kana { color: var(--accent); font-size: 170px; white-space: nowrap; }
 .answer-line { border-bottom: 3px solid var(--accent); }

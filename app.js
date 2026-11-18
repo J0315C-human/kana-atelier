@@ -1,4 +1,5 @@
 const STORAGE_KEY = 'kana-atelier-progress-v1';
+const SETTINGS_KEY = 'kana-atelier-settings-v1';
 const groups = {
   gojuon: [['あ','a'],
     ['い','i'],
@@ -160,18 +161,56 @@ const fontOptions = [
   ['Zen Maru Gothic', "'Zen Maru Gothic',sans-serif"],
   ['Random', null]
 ];
-let fontIndex = 0;
+const kanaCharacters = [...new Set(all.map(({kana}) => kana + katakana(kana)).join(''))].join('');
+// Request the web font subsets used by both scripts before the user switches fonts.
+const preloadedFonts = fontOptions.slice(0, -1).map(([name]) =>
+  document.fonts.load(`16px "${name}"`, kanaCharacters).catch(() => [])
+);
+let fontRequest = 0;
+const settingsDialog = $('settings-dialog');
+const speedControl = $('answer-speed');
+const savedSettings = readSettings();
+let fontIndex = Math.max(0, fontOptions.findIndex(([name]) => name === savedSettings.font));
+if (Array.from(speedControl.options).some(option => option.value === savedSettings.answerSpeed)) {
+  speedControl.value = savedSettings.answerSpeed;
+}
 
-function applyFont() {
-  const selectedFont = fontOptions[fontIndex][1];
-  if (selectedFont) {
-    document.documentElement.style.setProperty('--kana-font', selectedFont);
-    $('kana').style.fontFamily = '';
+function readSettings() {
+  try {
+    return JSON.parse(localStorage.getItem(SETTINGS_KEY)) || {};
+  } catch (error) {
+    return {};
+  }
+}
+
+function saveSettings() {
+  localStorage.setItem(SETTINGS_KEY, JSON.stringify({
+    answerSpeed: speedControl.value,
+    font: fontOptions[fontIndex][0]
+  }));
+}
+
+function updateFontButton() {
+  const name = fontOptions[fontIndex][0];
+  $('fontSwitch').setAttribute('aria-label', `Change kana font; current font: ${name}`);
+  $('fontSwitch').querySelector('span').textContent = name;
+}
+
+async function applyFont() {
+  const request = ++fontRequest;
+  const isRandom = fontOptions[fontIndex][1] === null;
+  const index = isRandom ? Math.floor(Math.random() * preloadedFonts.length) : fontIndex;
+  await preloadedFonts[index];
+  if (request !== fontRequest) return;
+
+  const font = fontOptions[index][1];
+  if (isRandom) {
+    $('kana').style.fontFamily = font;
     return;
   }
 
-  const randomIndex = Math.floor(Math.random() * (fontOptions.length - 1));
-  $('kana').style.fontFamily = fontOptions[randomIndex][1];
+  document.documentElement.style.setProperty('--kana-font', font);
+  $('kana').style.fontFamily = '';
 }
 
 function save(){localStorage.setItem(STORAGE_KEY, JSON.stringify(state));}
@@ -197,7 +236,7 @@ function nextQuestion() {
 }
 
 function check() {
-  if (locked) return;
+  if (locked || settingsDialog.open) return;
   clearTimeout(quizTimer);
 
   const answer = $('answer').value.trim().toLowerCase();
@@ -205,11 +244,8 @@ function check() {
 
   if (!acceptedAnswers(current).includes(answer)) {
     // Base the delay on the guess so it gives no clue about the expected answer.
-    if (answer.length >= 3) {
-      incorrect();
-    } else {
-      quizTimer = setTimeout(incorrect, answer.length === 1 ? 1000 : 500);
-    }
+    const delay = [1000, 500, 250][Math.min(answer.length, 3) - 1];
+    quizTimer = setTimeout(incorrect, delay * Number(speedControl.value));
     return;
   }
 
@@ -283,10 +319,24 @@ b.classList.add('active');
 script=b.dataset.script;
 renderStats();
 nextQuestion();});
-$('fontSwitch').onclick=()=>{fontIndex=(fontIndex+1)%fontOptions.length;
-applyFont();
-$('fontSwitch').setAttribute('aria-label',`Change kana font; current font: ${fontOptions[fontIndex][0]}`);
-$('fontSwitch').innerHTML=`Aa <span>${fontOptions[fontIndex][0]}</span> ↻`;};
+$('fontSwitch').onclick = () => {
+  fontIndex = (fontIndex + 1) % fontOptions.length;
+  applyFont();
+  updateFontButton();
+  saveSettings();
+};
+$('settings-button').onclick = () => {
+  if (!locked) clearTimeout(quizTimer);
+  settingsDialog.showModal();
+};
+speedControl.addEventListener('change', saveSettings);
+settingsDialog.addEventListener('close', check);
+$('reset-progress').onclick = () => {
+  if (confirm('Reset all local progress?')) {
+    localStorage.removeItem(STORAGE_KEY);
+    location.reload();
+  }
+};
 $('statsSort').onclick=()=>{
   statsSort=statsSort==='best'?'worst':'best';
   const current=statsSort==='best'?'Best first':'Worst first';
@@ -297,12 +347,13 @@ $('statsSort').onclick=()=>{
 };
 $('answer').addEventListener('input',check);
 document.addEventListener('keydown', e => {
-  if (e.key !== 'Enter' || $('next').hidden) return;
+  if (e.key !== 'Enter' || settingsDialog.open || $('next').hidden) return;
+  if (document.activeElement.matches('button, a')) return;
   e.preventDefault();
   nextQuestion();
 });
 $('next').onclick=nextQuestion;
-$('resetStats').onclick=()=>{if(confirm('Reset all local progress?')){localStorage.removeItem(STORAGE_KEY);
-location.reload();}};
+if (fontOptions[fontIndex][1] !== null) applyFont();
+updateFontButton();
 renderStats();
 nextQuestion();
