@@ -149,6 +149,7 @@ const all = Object.entries(groups).flatMap(([category, items]) => items.map(([ka
 const state = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || {stats:{}, attempts:0, correct:0, streak:0, best:0, history:[]};
 state.history = state.history || [];
 let script = 'both', currentScript = 'hiragana', current, locked = false;
+let quizTimer;
 let statsSort = 'best';
 const $ = id => document.getElementById(id);
 const fontOptions = [
@@ -178,37 +179,57 @@ function select(){const weighted=all.flatMap(x=>{const s=state.stats[x.romaji]||
 const acc=s.total?s.correct/s.total:0;
 return Array(Math.max(1, Math.round(1+(1-acc)*5))).fill(x)});
 return weighted[Math.floor(Math.random()*weighted.length)];}
-function nextQuestion(){locked=false;
-current=select();
-currentScript=script==='both'?(Math.random()<0.5?'hiragana':'katakana'):script;
-$('kana').textContent=currentScript==='katakana'?katakana(current.kana):current.kana;
-if (fontOptions[fontIndex][1] === null) applyFont();
-$('category').textContent=current.category.toUpperCase();
-$('progress').textContent=`QUESTION ${String(state.attempts+1).padStart(2,'0')}`;
-$('answer').value='';
-$('answer').disabled=false;
-$('feedback').textContent='';
-$('feedback').className='feedback';
-$('next').hidden=true;
-$('answer').focus();}
-function check(){if(locked)return;
-const answer=$('answer').value.trim().toLowerCase();
-const answers=acceptedAnswers(current);
-if(answers.includes(answer)){locked=true;
-const s=state.stats[current.romaji]||{correct:0,total:0};
-s.correct++;
-s.total++;
-state.stats[current.romaji]=s;
-state.attempts++;
-state.correct++;
-state.streak++;
-state.best=Math.max(state.best,state.streak);
-save();
-$('feedback').textContent='Correct — nice recall.';
-$('feedback').className='feedback correct';
-$('answer').disabled=true;
-renderStats();
-setTimeout(nextQuestion,650);} else if(answer.length>=Math.max(...answers.map(value=>value.length))){incorrect();}}
+function nextQuestion() {
+  clearTimeout(quizTimer);
+  locked = false;
+  current = select();
+  currentScript = script === 'both' ? (Math.random() < 0.5 ? 'hiragana' : 'katakana') : script;
+  $('kana').textContent = currentScript === 'katakana' ? katakana(current.kana) : current.kana;
+  if (fontOptions[fontIndex][1] === null) applyFont();
+  $('category').textContent = current.category.toUpperCase();
+  $('progress').textContent = `QUESTION ${String(state.attempts + 1).padStart(2, '0')}`;
+  $('answer').value = '';
+  $('answer').disabled = false;
+  $('feedback').textContent = '';
+  $('feedback').className = 'feedback';
+  $('next').hidden = true;
+  $('answer').focus();
+}
+
+function check() {
+  if (locked) return;
+  clearTimeout(quizTimer);
+
+  const answer = $('answer').value.trim().toLowerCase();
+  if (!answer) return;
+
+  if (!acceptedAnswers(current).includes(answer)) {
+    // Base the delay on the guess so it gives no clue about the expected answer.
+    if (answer.length >= 3) {
+      incorrect();
+    } else {
+      quizTimer = setTimeout(incorrect, answer.length === 1 ? 1000 : 500);
+    }
+    return;
+  }
+
+  locked = true;
+  const stats = state.stats[current.romaji] || {correct: 0, total: 0};
+  stats.correct++;
+  stats.total++;
+  state.stats[current.romaji] = stats;
+  state.attempts++;
+  state.correct++;
+  state.streak++;
+  state.best = Math.max(state.best, state.streak);
+  save();
+  $('feedback').textContent = 'Correct — nice recall.';
+  $('feedback').className = 'feedback correct';
+  $('answer').disabled = true;
+  renderStats();
+  quizTimer = setTimeout(nextQuestion, 650);
+}
+
 function incorrect(){if(locked||!$('answer').value.trim())return;
 locked=true;
 const s=state.stats[current.romaji]||{correct:0,total:0};
@@ -275,13 +296,11 @@ $('statsSort').onclick=()=>{
   renderStats();
 };
 $('answer').addEventListener('input',check);
-document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;
-e.preventDefault();
-if(locked){
-  if(!$('next').hidden)nextQuestion();
-  return;
-}
-if(document.activeElement===$('answer')&&$('answer').value.trim())incorrect();});
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || $('next').hidden) return;
+  e.preventDefault();
+  nextQuestion();
+});
 $('next').onclick=nextQuestion;
 $('resetStats').onclick=()=>{if(confirm('Reset all local progress?')){localStorage.removeItem(STORAGE_KEY);
 location.reload();}};
