@@ -11,11 +11,23 @@
 This is a small, buildless browser application:
 
 - `index.html` contains the page structure and accessible controls.
-- `styles.css` contains the primary visual styles; a small responsive override block lives in `index.html`.
+- `styles.css` contains the visual styles and responsive layout.
 - `app.js` contains the kana dataset, quiz logic, adaptive weighting, localStorage persistence, and rendering.
 - `package.json` defines local development and validation scripts.
 
 There are currently no dedicated test or asset directories. Keep new functionality close to the feature it supports unless the file becomes difficult to navigate.
+
+## App Architecture, Flow, and Intention
+
+Kana Atelier is a focused, client-side kana-recall trainer. It should stay fast, private, dependency-light, and easy to understand: all quiz data and progress remain in the browser, and there is no server or account layer.
+
+- `app.js` owns the canonical kana dataset, hiragana-to-katakana conversion, accepted romaji aliases, quiz state, adaptive question selection, localStorage persistence, and UI rendering.
+- `index.html` provides the semantic page structure and controls. Keep labels, focus targets, and live feedback accessible when changing the interface.
+- `styles.css` defines the visual system and responsive layout. Preserve the calm, editorial study-tool feel and keep mobile behavior usable.
+
+The quiz flow is intentionally simple: `nextQuestion()` selects a symbol using adaptive weighting, displays it in the chosen script (or randomly chooses a script in Both mode), clears the answer, and focuses the input. Typing checks answers as soon as they are complete. Correct answers record a successful attempt, disable the input, and automatically load the next question after a short pause. Incorrect answers record the mistake and its displayed script, show the expected romaji, and expose the Next button; Enter advances only in this incorrect-answer state. Script and font controls re-render the current view, while progress, accuracy, streaks, history, and per-symbol performance are persisted in localStorage.
+
+When extending the app, favor small state transitions and explicit UI updates over introducing a framework or broad abstraction. Preserve the distinction between a completed correct answer and an incorrect answer awaiting acknowledgement, since that distinction controls keyboard behavior and user pacing.
 
 ## Build, Test, and Development Commands
 

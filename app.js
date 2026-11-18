@@ -148,18 +148,17 @@ const acceptedAnswers = item => aliases[item.kana] || [item.romaji];
 const all = Object.entries(groups).flatMap(([category, items]) => items.map(([kana, romaji]) => ({kana, romaji, category}))).flat();
 const state = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || {stats:{}, attempts:0, correct:0, streak:0, best:0, history:[]};
 state.history = state.history || [];
-let script = 'both', current, locked = false;
+let script = 'both', currentScript = 'hiragana', current, locked = false;
 const $ = id => document.getElementById(id);
 function save(){localStorage.setItem(STORAGE_KEY, JSON.stringify(state));}
-function pool(){return all.filter(x=>script==='both'||(script==='hiragana' ? x.kana===x.kana.replace(/[ぁ-ゖ]/g,c=>c) : true));}
-function select(){const choices = all.filter(x=>script==='both'||(script==='hiragana' ? /[ぁ-ゖ]/.test(x.kana) : /[ァ-ヺー]/.test(x.kana)));
-const weighted=choices.flatMap(x=>{const s=state.stats[x.romaji]||{correct:0,total:0};
+function select(){const weighted=all.flatMap(x=>{const s=state.stats[x.romaji]||{correct:0,total:0};
 const acc=s.total?s.correct/s.total:0;
 return Array(Math.max(1, Math.round(1+(1-acc)*5))).fill(x)});
 return weighted[Math.floor(Math.random()*weighted.length)];}
 function nextQuestion(){locked=false;
 current=select();
-$('kana').textContent=script==='katakana'?katakana(current.kana):current.kana;
+currentScript=script==='both'?(Math.random()<0.5?'hiragana':'katakana'):script;
+$('kana').textContent=currentScript==='katakana'?katakana(current.kana):current.kana;
 $('category').textContent=current.category.toUpperCase();
 $('progress').textContent=`QUESTION ${String(state.attempts+1).padStart(2,'0')}`;
 $('answer').value='';
@@ -193,7 +192,7 @@ s.total++;
 state.stats[current.romaji]=s;
 state.attempts++;
 state.streak=0;
-state.history.unshift({kana:current.kana,answer:$('answer').value.trim().toLowerCase(),expected:current.romaji,time:Date.now()});
+state.history.unshift({kana:current.kana,script:currentScript,answer:$('answer').value.trim().toLowerCase(),expected:current.romaji,time:Date.now()});
 state.history=state.history.slice(0,12);
 save();
 $('feedback').innerHTML=`Not quite. The answer is <strong>${current.romaji}</strong>`;
@@ -203,15 +202,24 @@ $('next').hidden=false;
 renderStats();}
 function renderStats(){const pct=state.attempts?Math.round(state.correct/state.attempts*100):0;
 $('accuracy').textContent=state.attempts?`${pct}%`:'—';
-$('accuracyBar').style.width=`${pct}%`;
 $('streak').textContent=state.streak;
 $('best').textContent=state.best;
 $('attemptsLabel').textContent=`${state.attempts} ${state.attempts===1?'attempt':'attempts'}`;
-$('history').innerHTML=state.history.length?state.history.map(x=>`<div class="history-item"><span class="history-symbol">${script==='katakana'?katakana(x.kana):x.kana}</span><span class="history-answer">${x.answer}</span><span class="history-expected">${x.expected}</span><span class="history-time">${new Date(x.time).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}</span></div>`).join(''):'<p class="empty-state">Your mistakes will appear here.</p>';
+$('history').innerHTML=state.history.length?state.history.map(x=>`<div class="history-item"><span class="history-symbol">${(x.script||'hiragana')==='katakana'?katakana(x.kana):x.kana}</span><span class="history-answer">${x.answer}</span><span class="history-expected">${x.expected}</span><span class="history-time">${new Date(x.time).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}</span></div>`).join(''):'<p class="empty-state">Your mistakes will appear here.</p>';
+const counts={strong:0,learning:0,'needs-work':0,new:0};
 $('symbolStats').innerHTML=all.map(x=>{const s=state.stats[x.romaji]||{correct:0,total:0};
 const a=s.total?Math.round(s.correct/s.total*100):null;
 const level=a===null?'new':a>=90?'strong':a>=50?'learning':'needs-work';
-return `<div class="symbol-row"><span class="symbol-kana">${script==='katakana'?katakana(x.kana):x.kana}</span><span class="symbol-romaji">${x.romaji}</span><span class="symbol-bar ${level}"><i style="width:${a||0}%"></i></span><span class="symbol-pct">${a===null?'—':a+'%'}</span></div>`}).join('');}
+counts[level]++;
+return `<div class="symbol-row"><span class="symbol-kana">${script==='katakana'?katakana(x.kana):x.kana}</span><span class="symbol-romaji">${x.romaji}</span><span class="symbol-bar ${level}"><i style="width:${a||0}%"></i></span><span class="symbol-pct">${a===null?'—':a+'%'}</span></div>`}).join('');
+Object.entries(counts).forEach(([level,count])=>{const segment=$('symbolBreakdown').querySelector(`.${level}`);
+segment.hidden=count===0;
+segment.style.flexGrow=count;});
+$('strongCount').textContent=counts.strong;
+$('learningCount').textContent=counts.learning;
+$('needsWorkCount').textContent=counts['needs-work'];
+$('newCount').textContent=counts.new;
+$('symbolBreakdown').setAttribute('aria-label',`Symbol breakdown: ${counts.strong} strong recall, ${counts.learning} still learning, ${counts['needs-work']} need work, ${counts.new} new`);}
 document.querySelectorAll('[data-script]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-script]').forEach(x=>x.classList.remove('active'));
 b.classList.add('active');
 script=b.dataset.script;
@@ -220,15 +228,21 @@ nextQuestion();});
 let fontIndex=0;
 const fontOptions=[['Shippori Mincho',"'Shippori Mincho',serif"],
     ['Noto Serif JP',"'Noto Serif JP',serif"],
-    ['Klee One',"'Klee One',cursive"]];
+    ['Klee One',"'Klee One',cursive"],
+    ['Noto Sans JP',"'Noto Sans JP',sans-serif"],
+    ['Zen Maru Gothic',"'Zen Maru Gothic',sans-serif"]];
 $('fontSwitch').onclick=()=>{fontIndex=(fontIndex+1)%fontOptions.length;
 document.documentElement.style.setProperty('--kana-font',fontOptions[fontIndex][1]);
+$('fontSwitch').setAttribute('aria-label',`Change kana font; current font: ${fontOptions[fontIndex][0]}`);
 $('fontSwitch').innerHTML=`Aa <span>${fontOptions[fontIndex][0]}</span> ↻`;};
 $('answer').addEventListener('input',check);
 document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;
 e.preventDefault();
-if(locked)nextQuestion();
-else if(document.activeElement===$('answer')&&$('answer').value.trim())incorrect();});
+if(locked){
+  if(!$('next').hidden)nextQuestion();
+  return;
+}
+if(document.activeElement===$('answer')&&$('answer').value.trim())incorrect();});
 $('next').onclick=nextQuestion;
 $('resetStats').onclick=()=>{if(confirm('Reset all local progress?')){localStorage.removeItem(STORAGE_KEY);
 location.reload();}};
