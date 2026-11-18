@@ -1,0 +1,236 @@
+const STORAGE_KEY = 'kana-atelier-progress-v1';
+const groups = {
+  gojuon: [['あ','a'],
+    ['い','i'],
+    ['う','u'],
+    ['え','e'],
+    ['お','o'],
+    ['か','ka'],
+    ['き','ki'],
+    ['く','ku'],
+    ['け','ke'],
+    ['こ','ko'],
+    ['さ','sa'],
+    ['し','shi'],
+    ['す','su'],
+    ['せ','se'],
+    ['そ','so'],
+    ['た','ta'],
+    ['ち','chi'],
+    ['つ','tsu'],
+    ['て','te'],
+    ['と','to'],
+    ['な','na'],
+    ['に','ni'],
+    ['ぬ','nu'],
+    ['ね','ne'],
+    ['の','no'],
+    ['は','ha'],
+    ['ひ','hi'],
+    ['ふ','fu'],
+    ['へ','he'],
+    ['ほ','ho'],
+    ['ま','ma'],
+    ['み','mi'],
+    ['む','mu'],
+    ['め','me'],
+    ['も','mo'],
+    ['や','ya'],
+    ['ゆ','yu'],
+    ['よ','yo'],
+    ['ら','ra'],
+    ['り','ri'],
+    ['る','ru'],
+    ['れ','re'],
+    ['ろ','ro'],
+    ['わ','wa'],
+    ['を','wo'],
+    ['ん','n']],
+  dakuon: [['が','ga'],
+    ['ぎ','gi'],
+    ['ぐ','gu'],
+    ['げ','ge'],
+    ['ご','go'],
+    ['ざ','za'],
+    ['じ','ji'],
+    ['ず','zu'],
+    ['ぜ','ze'],
+    ['ぞ','zo'],
+    ['だ','da'],
+    ['ぢ','ji'],
+    ['づ','zu'],
+    ['で','de'],
+    ['ど','do'],
+    ['ば','ba'],
+    ['び','bi'],
+    ['ぶ','bu'],
+    ['べ','be'],
+    ['ぼ','bo'],
+    ['ぱ','pa'],
+    ['ぴ','pi'],
+    ['ぷ','pu'],
+    ['ぺ','pe'],
+    ['ぽ','po']],
+  combo: [['きゃ','kya'],
+    ['きゅ','kyu'],
+    ['きょ','kyo'],
+    ['しゃ','sha'],
+    ['しゅ','shu'],
+    ['しょ','sho'],
+    ['ちゃ','cha'],
+    ['ちゅ','chu'],
+    ['ちょ','cho'],
+    ['にゃ','nya'],
+    ['にゅ','nyu'],
+    ['にょ','nyo'],
+    ['ひゃ','hya'],
+    ['ひゅ','hyu'],
+    ['ひょ','hyo'],
+    ['みゃ','mya'],
+    ['みゅ','myu'],
+    ['みょ','myo'],
+    ['りゃ','rya'],
+    ['りゅ','ryu'],
+    ['りょ','ryo'],
+    ['ぎゃ','gya'],
+    ['ぎゅ','gyu'],
+    ['ぎょ','gyo'],
+    ['じゃ','ja'],
+    ['じゅ','ju'],
+    ['じょ','jo'],
+    ['びゃ','bya'],
+    ['びゅ','byu'],
+    ['びょ','byo'],
+    ['ぴゃ','pya'],
+    ['ぴゅ','pyu'],
+    ['ぴょ','pyo']],
+  extended: [['うぃ','wi'],
+    ['うぇ','we'],
+    ['うぉ','wo'],
+    ['すぃ','swi'],
+    ['ずぃ','zwi'],
+    ['てぃ','ti'],
+    ['でぃ','di'],
+    ['とぅ','tu'],
+    ['どぅ','du'],
+    ['ふぁ','fa'],
+    ['ふぃ','fi'],
+    ['ふぇ','fe'],
+    ['ふぉ','fo'],
+    ['ふゅ','fyu'],
+    ['いぇ','ye'],
+    ['しぇ','she'],
+    ['じぇ','je'],
+    ['ちぇ','che'],
+    ['つぁ','tsa'],
+    ['つぃ','tsi'],
+    ['つぇ','tse'],
+    ['つぉ','tso'],
+    ['ぢゃ','dja'],
+    ['ぢゅ','dju'],
+    ['ぢょ','djo'],
+    ['ゔぁ','va'],
+    ['ゔぃ','vi'],
+    ['ゔぇ','ve'],
+    ['ゔぉ','vo'],
+    ['ゔゅ','vyu']]
+};
+const katakana = s => s.replace(/[ぁ-ゖ]/g, c => String.fromCharCode(c.charCodeAt(0) + 0x60));
+const aliases = {
+  'し': ['shi', 'si'], 'ち': ['chi', 'ti'], 'つ': ['tsu', 'tu'], 'ふ': ['fu', 'hu'],
+  'じ': ['ji', 'zi'], 'ぢ': ['ji', 'di', 'zi'], 'づ': ['zu', 'du'], 'を': ['wo', 'o'],
+  'ん': ['n', 'nn'], 'しゃ': ['sha', 'sya'], 'しゅ': ['shu', 'syu'], 'しょ': ['sho', 'syo'],
+  'ちゃ': ['cha', 'tya'], 'ちゅ': ['chu', 'tyu'], 'ちょ': ['cho', 'tyo'],
+  'じゃ': ['ja', 'jya', 'zya'], 'じゅ': ['ju', 'jyu', 'zyu'], 'じょ': ['jo', 'jyo', 'zyo'],
+  'ぢゃ': ['dja', 'dya', 'ja'], 'ぢゅ': ['dju', 'dyu', 'ju'], 'ぢょ': ['djo', 'dyo', 'jo']
+};
+const acceptedAnswers = item => aliases[item.kana] || [item.romaji];
+const all = Object.entries(groups).flatMap(([category, items]) => items.map(([kana, romaji]) => ({kana, romaji, category}))).flat();
+const state = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || {stats:{}, attempts:0, correct:0, streak:0, best:0, history:[]};
+state.history = state.history || [];
+let script = 'both', current, locked = false;
+const $ = id => document.getElementById(id);
+function save(){localStorage.setItem(STORAGE_KEY, JSON.stringify(state));}
+function pool(){return all.filter(x=>script==='both'||(script==='hiragana' ? x.kana===x.kana.replace(/[ぁ-ゖ]/g,c=>c) : true));}
+function select(){const choices = all.filter(x=>script==='both'||(script==='hiragana' ? /[ぁ-ゖ]/.test(x.kana) : /[ァ-ヺー]/.test(x.kana)));
+const weighted=choices.flatMap(x=>{const s=state.stats[x.romaji]||{correct:0,total:0};
+const acc=s.total?s.correct/s.total:0;
+return Array(Math.max(1, Math.round(1+(1-acc)*5))).fill(x)});
+return weighted[Math.floor(Math.random()*weighted.length)];}
+function nextQuestion(){locked=false;
+current=select();
+$('kana').textContent=script==='katakana'?katakana(current.kana):current.kana;
+$('category').textContent=current.category.toUpperCase();
+$('progress').textContent=`QUESTION ${String(state.attempts+1).padStart(2,'0')}`;
+$('answer').value='';
+$('answer').disabled=false;
+$('feedback').textContent='';
+$('feedback').className='feedback';
+$('next').hidden=true;
+$('answer').focus();}
+function check(){if(locked)return;
+const answer=$('answer').value.trim().toLowerCase();
+const answers=acceptedAnswers(current);
+if(answers.includes(answer)){locked=true;
+const s=state.stats[current.romaji]||{correct:0,total:0};
+s.correct++;
+s.total++;
+state.stats[current.romaji]=s;
+state.attempts++;
+state.correct++;
+state.streak++;
+state.best=Math.max(state.best,state.streak);
+save();
+$('feedback').textContent='Correct — nice recall.';
+$('feedback').className='feedback correct';
+$('answer').disabled=true;
+renderStats();
+setTimeout(nextQuestion,650);} else if(answer.length>=Math.max(...answers.map(value=>value.length))){incorrect();}}
+function incorrect(){if(locked||!$('answer').value.trim())return;
+locked=true;
+const s=state.stats[current.romaji]||{correct:0,total:0};
+s.total++;
+state.stats[current.romaji]=s;
+state.attempts++;
+state.streak=0;
+state.history.unshift({kana:current.kana,answer:$('answer').value.trim().toLowerCase(),expected:current.romaji,time:Date.now()});
+state.history=state.history.slice(0,12);
+save();
+$('feedback').innerHTML=`Not quite. The answer is <strong>${current.romaji}</strong>`;
+$('feedback').className='feedback incorrect';
+$('answer').disabled=true;
+$('next').hidden=false;
+renderStats();}
+function renderStats(){const pct=state.attempts?Math.round(state.correct/state.attempts*100):0;
+$('accuracy').textContent=state.attempts?`${pct}%`:'—';
+$('accuracyBar').style.width=`${pct}%`;
+$('streak').textContent=state.streak;
+$('best').textContent=state.best;
+$('attemptsLabel').textContent=`${state.attempts} ${state.attempts===1?'attempt':'attempts'}`;
+$('history').innerHTML=state.history.length?state.history.map(x=>`<div class="history-item"><span class="history-symbol">${script==='katakana'?katakana(x.kana):x.kana}</span><span class="history-answer">${x.answer}</span><span class="history-expected">${x.expected}</span><span class="history-time">${new Date(x.time).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}</span></div>`).join(''):'<p class="empty-state">Your mistakes will appear here.</p>';
+$('symbolStats').innerHTML=all.map(x=>{const s=state.stats[x.romaji]||{correct:0,total:0};
+const a=s.total?Math.round(s.correct/s.total*100):null;
+const level=a===null?'new':a>=90?'strong':a>=50?'learning':'needs-work';
+return `<div class="symbol-row"><span class="symbol-kana">${script==='katakana'?katakana(x.kana):x.kana}</span><span class="symbol-romaji">${x.romaji}</span><span class="symbol-bar ${level}"><i style="width:${a||0}%"></i></span><span class="symbol-pct">${a===null?'—':a+'%'}</span></div>`}).join('');}
+document.querySelectorAll('[data-script]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-script]').forEach(x=>x.classList.remove('active'));
+b.classList.add('active');
+script=b.dataset.script;
+renderStats();
+nextQuestion();});
+let fontIndex=0;
+const fontOptions=[['Shippori Mincho',"'Shippori Mincho',serif"],
+    ['Noto Serif JP',"'Noto Serif JP',serif"],
+    ['Klee One',"'Klee One',cursive"]];
+$('fontSwitch').onclick=()=>{fontIndex=(fontIndex+1)%fontOptions.length;
+document.documentElement.style.setProperty('--kana-font',fontOptions[fontIndex][1]);
+$('fontSwitch').innerHTML=`Aa <span>${fontOptions[fontIndex][0]}</span> ↻`;};
+$('answer').addEventListener('input',check);
+document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;
+e.preventDefault();
+if(locked)nextQuestion();
+else if(document.activeElement===$('answer')&&$('answer').value.trim())incorrect();});
+$('next').onclick=nextQuestion;
+$('resetStats').onclick=()=>{if(confirm('Reset all local progress?')){localStorage.removeItem(STORAGE_KEY);
+location.reload();}};
+renderStats();
+nextQuestion();

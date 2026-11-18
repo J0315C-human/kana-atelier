@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta name="generator" content="HTML Tidy for HTML5 for Apple macOS version 5.6.0">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kana Atelier — Japanese reading practice</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&amp;family=DM+Sans:wght@400;500;600;700&amp;family=Klee+One&amp;family=Noto+Serif+JP:wght@500;600&amp;family=Shippori+Mincho:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    :root{--kana-font:'Shippori Mincho',serif}.kana{font-family:var(--kana-font)}.control-actions{display:flex;align-items:center;gap:20px}.font-button{border:1px solid #dfe8e2;background:#fff;border-radius:8px;padding:8px 11px;color:#71807b;font-size:11px;cursor:pointer}.font-button span{color:#17221f;margin:0 4px}.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:48px;margin-top:30px}.history-list,.symbol-list{max-height:310px;overflow-y:auto;padding-top:8px}.history-item,.symbol-row{display:flex;align-items:center;gap:12px;border-bottom:1px solid #dfe8e2;padding:13px 2px;font-size:12px}.history-symbol,.symbol-kana{font-family:var(--kana-font);font-size:24px;width:40px}.history-answer{color:#ca5d45;font-family:'DM Mono',monospace}.history-expected{color:#71807b;margin-left:auto}.history-time,.symbol-romaji,.symbol-pct{font:10px 'DM Mono',monospace;color:#9aa9a1}.empty-state{color:#71807b;font-size:12px;padding:20px 2px}.symbol-row{gap:12px}.symbol-romaji{width:42px}.symbol-bar{height:4px;background:#e3ebe6;border-radius:4px;flex:1;overflow:hidden}.symbol-bar i{display:block;height:100%;background:#357866}.symbol-pct{width:32px;text-align:right}.symbol-list{max-height:360px}@media(max-width:620px){.control-actions{align-items:flex-start;flex-direction:column;gap:12px}.detail-grid{grid-template-columns:1fr;gap:35px}}
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <a class="brand" href="."><span class="brand-mark">か</span><span>Kana Atelier</span></a><button id="resetStats" class="text-button">Reset progress</button>
+    </header>
+    <section class="intro">
+      <p class="eyebrow">READING PRACTICE / かな</p>
+      <h1>Make kana<br>
+      <em>feel natural.</em></h1>
+      <p class="lede">A quiet, adaptive practice space for Hiragana and Katakana — including the combinations most quizzes leave out.</p>
+    </section>
+    <section class="controls" aria-label="Quiz settings">
+      <div class="segmented">
+        <button class="choice active" data-script="both">Both scripts</button><button class="choice" data-script="hiragana">Hiragana</button><button class="choice" data-script="katakana">Katakana</button>
+      </div>
+      <div class="control-actions">
+        <button id="fontSwitch" class="font-button">Aa <span>Shippori Mincho</span> ↻</button>
+      </div>
+    </section>
+    <section class="quiz-card" aria-live="polite">
+      <div class="quiz-meta">
+        <span id="category">GOJUON</span><span id="progress">QUESTION 01</span>
+      </div>
+      <div class="kana" id="kana">
+        あ
+      </div>
+      <div class="answer-line">
+        <label for="answer">Romaji</label><input id="answer" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="type the sound…"><span class="enter-hint">auto-checks</span>
+      </div>
+      <div id="feedback" class="feedback" role="status"></div><button id="next" class="next-button" hidden="">Next question <span>→</span></button>
+    </section>
+    <section class="stats">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">YOUR SIGNAL</p>
+          <h2>Progress, at a glance</h2>
+        </div><span id="attemptsLabel" class="mono">0 attempts</span>
+      </div>
+      <div class="stat-grid">
+        <div class="stat">
+          <span class="stat-label">Overall accuracy</span><strong id="accuracy">—</strong>
+          <div class="meter">
+            <i id="accuracyBar"></i>
+          </div>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Current streak</span><strong id="streak">0</strong><small>correct in a row</small>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Best streak</span><strong id="best">0</strong><small>all time</small>
+        </div>
+      </div>
+      <div class="legend">
+        <span><i class="dot strong"></i>Strong recall</span>
+        <span><i class="dot learning"></i>Still learning</span>
+        <span><i class="dot new"></i>New</span>
+      </div>
+    </section>
+    <section class="detail-grid">
+      <div class="history-panel">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">RECENTLY MISSED</p>
+            <h2>History</h2>
+          </div><span class="mono">LAST 12</span>
+        </div>
+        <div id="history" class="history-list">
+          <p class="empty-state">Your mistakes will appear here.</p>
+        </div>
+      </div>
+      <div class="full-stats">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">SYMBOL BY SYMBOL</p>
+            <h2>Full stats</h2>
+          </div><span class="mono">ACCURACY</span>
+        </div>
+        <div id="symbolStats" class="symbol-list"></div>
+      </div>
+    </section>
+    <footer>
+      <span>Progress is saved privately in this browser.</span><span class="mono">v1.0 / LOCAL ONLY</span>
+    </footer>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
