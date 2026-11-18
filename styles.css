@@ -384,7 +384,8 @@ background:#becbc3
 .symbol-list{max-height:360px}
 .history-item,.symbol-row{display:flex;align-items:center;gap:12px;padding:13px 2px;font-size:12px}
 .history-symbol,.symbol-kana{font-family:var(--kana-font);font-size:24px;width:40px;flex:none}
-.history-expected{margin-left:auto}
+.history-answers{min-width:0;overflow-wrap:anywhere}
+.history-time{margin-left:auto;flex:none}
 .history-time,.symbol-romaji,.symbol-pct{font:10px 'DM Mono',monospace}
 .history-answer{font-family:'DM Mono',monospace}
 .empty-state{font-size:12px;padding:20px 2px}

@@ -229,7 +229,9 @@ $('accuracy').textContent=state.attempts?`${pct}%`:'—';
 $('streak').textContent=state.streak;
 $('best').textContent=state.best;
 $('attemptsLabel').textContent=`${state.attempts} ${state.attempts===1?'attempt':'attempts'}`;
-$('history').innerHTML=state.history.length?state.history.map(x=>`<div class="history-item"><span class="history-symbol">${(x.script||'hiragana')==='katakana'?katakana(x.kana):x.kana}</span><span class="history-answer">${x.answer}</span><span class="history-expected">${x.expected}</span><span class="history-time">${new Date(x.time).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}</span></div>`).join(''):'<p class="empty-state">Your mistakes will appear here.</p>';
+$('history').innerHTML=state.history.length?state.history.map(x=>
+  `<div class="history-item"><span class="history-symbol">${(x.script||'hiragana')==='katakana'?katakana(x.kana):x.kana}</span><span class="history-answers"><span class="history-answer">${x.answer}</span> <span class="history-expected">(${x.expected})</span></span><span class="history-time">${new Date(x.time).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}</span></div>`
+).join(''):'<p class="empty-state">Your mistakes will appear here.</p>';
 const counts={strong:0,learning:0,'needs-work':0,new:0};
 const symbols=all.map((item,index)=>{
   const stats=state.stats[item.romaji]||{correct:0,total:0};
