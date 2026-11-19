@@ -1,6 +1,5 @@
 const statsView = (() => {
   const $ = id => document.getElementById(id);
-  let sortOrder = 'best';
   const speedScore = milliseconds => 100 / (1 + (milliseconds / 4000) ** 2);
   const formatTime = milliseconds => `${(milliseconds / 1000).toFixed(1)}s`;
 
@@ -46,7 +45,7 @@ const statsView = (() => {
     symbols.sort((a, b) => {
       if (a.value === null) return b.value === null ? a.index - b.index : 1;
       if (b.value === null) return -1;
-      const difference = sortOrder === 'best' ? b.value - a.value : a.value - b.value;
+      const difference = settings.sortOrder === 'best' ? b.value - a.value : a.value - b.value;
       return difference || a.index - b.index;
     });
 
@@ -88,11 +87,11 @@ const statsView = (() => {
 
   function updateSortControl(metric) {
     const current = metric === 'speed'
-      ? (sortOrder === 'best' ? 'Fastest first' : 'Slowest first')
-      : (sortOrder === 'best' ? 'Best first' : 'Worst first');
+      ? (settings.sortOrder === 'best' ? 'Fastest first' : 'Slowest first')
+      : (settings.sortOrder === 'best' ? 'Best first' : 'Worst first');
     const next = metric === 'speed'
-      ? (sortOrder === 'best' ? 'Slowest first' : 'Fastest first')
-      : (sortOrder === 'best' ? 'Worst first' : 'Best first');
+      ? (settings.sortOrder === 'best' ? 'Slowest first' : 'Fastest first')
+      : (settings.sortOrder === 'best' ? 'Worst first' : 'Best first');
     $('statsSort').textContent = `${current} ↕`;
     $('statsSort').setAttribute('aria-label', `Sort stats by symbol: ${current}; click to show ${next}`);
   }
@@ -118,7 +117,7 @@ const statsView = (() => {
   }
 
   function toggleSort(state, script) {
-    sortOrder = sortOrder === 'best' ? 'worst' : 'best';
+    settings.setSortOrder(settings.sortOrder === 'best' ? 'worst' : 'best');
     render(state, script);
   }
 

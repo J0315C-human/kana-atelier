@@ -34,7 +34,7 @@ The quiz starts paused behind a Begin control. Pausing hides the question and an
 
 The selected script filters all displayed progress. Both scripts uses combined totals; Hiragana and Katakana use their own attempts, accuracy, streaks, mistake history, and symbol stats. Adaptive question weighting still uses combined symbol stats.
 
-Progress and settings use v2 localStorage keys and ignore older saved data. Each response stores `timeToAnswer` in milliseconds, capped at 60 seconds. The Accuracy/Speed view choice is saved with settings. Speed uses correct responses only, allocates word time equally across its kana units, and maps average seconds to bar fill with `100 / (1 + (seconds / 4)²)`.
+Progress and settings use v2 localStorage keys and ignore older saved data. Each response stores `timeToAnswer` in milliseconds, capped at 60 seconds. The Accuracy/Speed view and symbol sort direction are saved with settings. Speed uses correct responses only, allocates word time equally across its kana units, and maps average seconds to bar fill with `100 / (1 + (seconds / 4)²)`.
 
 When extending the app, favor small state transitions and explicit UI updates over introducing a framework or broad abstraction. Preserve the distinction between a completed correct answer and an incorrect answer awaiting acknowledgement, since that distinction controls keyboard behavior and user pacing.
 

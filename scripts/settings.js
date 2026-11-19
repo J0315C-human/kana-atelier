@@ -27,6 +27,7 @@ const settings = (() => {
   const brandText = document.querySelector('.brand-copy');
   const savedSettings = readSettings();
   let metric = savedSettings.metric === 'speed' ? 'speed' : 'accuracy';
+  let sortOrder = savedSettings.sortOrder === 'worst' ? 'worst' : 'best';
   modeControl.value = savedSettings.mode === 'word' ? 'word' : 'character';
   speedControl.disabled = modeControl.value === 'word';
   let fontIndex = Math.max(0, fontOptions.findIndex(([name]) => name === savedSettings.font));
@@ -47,7 +48,8 @@ const settings = (() => {
       mode: modeControl.value,
       answerSpeed: speedControl.value,
       font: fontOptions[fontIndex][0],
-      metric
+      metric,
+      sortOrder
     }));
   }
 
@@ -112,8 +114,13 @@ const settings = (() => {
     get mode() { return modeControl.value; },
     get answerSpeed() { return Number(speedControl.value); },
     get metric() { return metric; },
+    get sortOrder() { return sortOrder; },
     setMetric(value) {
       metric = value;
+      saveSettings();
+    },
+    setSortOrder(value) {
+      sortOrder = value;
       saveSettings();
     },
     applyQuestionFont,
