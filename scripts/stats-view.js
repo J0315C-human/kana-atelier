@@ -45,10 +45,13 @@ const statsView = (() => {
 
     $('symbolStats').innerHTML = symbols.map(({item, accuracy, level}) => {
       const kana = script === 'katakana' ? kanaCatalog.toKatakana(item.kana) : item.kana;
-      const percentage = accuracy === null ? '—' : `${accuracy}%`;
+      const bar = accuracy === null
+        ? '<span class="symbol-bar new">no data</span>'
+        : `<span class="symbol-bar ${level}"><i style="width:${accuracy}%"></i></span>`;
+      const percentage = accuracy === null ? '' : `${accuracy}%`;
       return `<div class="symbol-row"><span class="symbol-kana">${kana}</span>` +
         `<span class="symbol-romaji">${item.romaji}</span>` +
-        `<span class="symbol-bar ${level}"><i style="width:${accuracy || 0}%"></i></span>` +
+        bar +
         `<span class="symbol-pct">${percentage}</span></div>`;
     }).join('');
 
