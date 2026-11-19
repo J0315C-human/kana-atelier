@@ -13,6 +13,7 @@ const progress = (() => {
 
   const emptySpeed = () => ({totalMs: 0, units: 0, symbols: {}});
   const speed = {both: emptySpeed(), hiragana: emptySpeed(), katakana: emptySpeed()};
+  const capAnswerTime = milliseconds => Math.min(60000, Math.max(0, Math.round(milliseconds)));
 
   function addSpeed(target, response) {
     if (!response.correct) return;
@@ -27,10 +28,17 @@ const progress = (() => {
     }
   }
 
+  let cappedSavedTimes = false;
   for (const response of state.responses) {
+    const capped = capAnswerTime(response.timeToAnswer);
+    if (capped !== response.timeToAnswer) {
+      response.timeToAnswer = capped;
+      cappedSavedTimes = true;
+    }
     addSpeed(speed.both, response);
     addSpeed(speed[response.script], response);
   }
+  if (cappedSavedTimes) localStorage.setItem(storageKey, JSON.stringify(state));
 
   function summary(scriptChoice) {
     const data = scriptChoice === 'both' ? state : state.byScript[scriptChoice];
@@ -98,7 +106,7 @@ const progress = (() => {
     recordIn(state.byScript[question.script], question, correct, answer, scores);
     const response = {
       script: question.script, mode: question.mode, prompt: question.prompt,
-      answer, correct, timeToAnswer: Math.max(0, Math.round(timeToAnswer)),
+      answer, correct, timeToAnswer: capAnswerTime(timeToAnswer),
       symbols: question.units.map(({symbol}) => symbol.key || symbol.romaji)
     };
     state.responses.push(response);

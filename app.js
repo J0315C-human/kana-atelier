@@ -3,17 +3,105 @@
   const answerInput = $('answer');
   const feedback = $('feedback');
   const nextButton = $('next');
+  const quizCard = document.querySelector('.quiz-card');
+  const quizContent = $('quiz-content');
+  const pauseScreen = $('pause-screen');
+  const pauseButton = $('pause-button');
+  const resumeButton = $('resume-button');
   const scriptButtons = document.querySelectorAll('[data-script]');
 
   let script = 'both';
   let current;
   let locked = false;
   let quizTimer;
+  let pendingAction = null;
   let modeChanged = false;
+  let manualPaused = true;
+  let hasStarted = false;
+  let inputVisible = false;
   let questionStartedAt;
   let pausedMs = 0;
   let pauseStartedAt = null;
   let lastInputDuration = 0;
+
+  function isTimingPaused() {
+    return manualPaused || settings.dialog.open || !inputVisible || document.hidden;
+  }
+
+  function clearQuizTimer() {
+    clearTimeout(quizTimer);
+    quizTimer = undefined;
+    pendingAction = null;
+  }
+
+  function pauseQuizTimer() {
+    if (!pendingAction || pendingAction.startedAt === null) return;
+    pendingAction.remaining = Math.max(0, pendingAction.remaining - (performance.now() - pendingAction.startedAt));
+    pendingAction.startedAt = null;
+    clearTimeout(quizTimer);
+    quizTimer = undefined;
+  }
+
+  function resumeQuizTimer() {
+    if (!pendingAction || pendingAction.startedAt !== null || isTimingPaused()) return;
+    pendingAction.startedAt = performance.now();
+    quizTimer = setTimeout(() => {
+      const {callback} = pendingAction;
+      pendingAction = null;
+      quizTimer = undefined;
+      callback();
+    }, pendingAction.remaining);
+  }
+
+  function scheduleQuiz(callback, delay) {
+    clearQuizTimer();
+    pendingAction = {callback, remaining: delay, startedAt: null};
+    resumeQuizTimer();
+  }
+
+  function syncTimingPause() {
+    if (isTimingPaused()) {
+      if (pauseStartedAt === null) pauseStartedAt = performance.now();
+      pauseQuizTimer();
+      return;
+    }
+
+    if (pauseStartedAt !== null) {
+      pausedMs += performance.now() - pauseStartedAt;
+      pauseStartedAt = null;
+    }
+    resumeQuizTimer();
+    if (!pendingAction && !locked && current.mode === 'character' && answerInput.value.trim()) checkAnswer();
+  }
+
+  function updateInputVisibility() {
+    const bounds = answerInput.getBoundingClientRect();
+    inputVisible = !manualPaused && bounds.width > 0 && bounds.height > 0 &&
+      bounds.bottom > 0 && bounds.top < window.innerHeight &&
+      bounds.right > 0 && bounds.left < window.innerWidth;
+    syncTimingPause();
+  }
+
+  function setManualPause(paused) {
+    manualPaused = paused;
+    if (paused) syncTimingPause();
+    else hasStarted = true;
+
+    quizCard.classList.toggle('is-paused', paused);
+    quizContent.inert = paused;
+    quizContent.setAttribute('aria-hidden', paused);
+    pauseScreen.hidden = !paused;
+    $('pause-message').textContent = hasStarted ? 'Practice paused.' : 'Ready to practice?';
+    resumeButton.textContent = hasStarted ? 'Unpause' : 'Begin';
+    if (paused) {
+      inputVisible = false;
+      resumeButton.focus();
+    } else {
+      updateInputVisibility();
+      if (inputVisible && !answerInput.disabled) answerInput.focus();
+      else if (inputVisible && !nextButton.hidden) nextButton.focus();
+    }
+  }
 
   function answerDuration(now = performance.now()) {
     const currentPause = pauseStartedAt === null ? 0 : now - pauseStartedAt;
@@ -21,7 +109,7 @@
   }
 
   function nextQuestion() {
-    clearTimeout(quizTimer);
+    clearQuizTimer();
     locked = false;
     current = progress.selectQuestion(settings.mode, script);
     const isWord = current.mode === 'word';
@@ -35,16 +123,17 @@
     feedback.textContent = '';
     feedback.className = 'feedback';
     nextButton.hidden = true;
-    answerInput.focus();
+    if (!manualPaused && !settings.dialog.open) answerInput.focus();
     questionStartedAt = performance.now();
     pausedMs = 0;
-    pauseStartedAt = settings.dialog.open ? questionStartedAt : null;
+    pauseStartedAt = isTimingPaused() ? questionStartedAt : null;
     lastInputDuration = 0;
+    if (!manualPaused) updateInputVisibility();
   }
 
   function checkAnswer() {
-    if (locked || settings.dialog.open || current.mode === 'word') return;
-    clearTimeout(quizTimer);
+    if (locked || isTimingPaused() || current.mode === 'word') return;
+    clearQuizTimer();
 
     const answer = answerInput.value.trim().toLowerCase();
     if (!answer) return;
@@ -52,7 +141,7 @@
     if (!kanaCatalog.acceptedAnswers(current).includes(answer)) {
       // Base the delay on the guess so it gives no clue about the expected answer.
       const delay = [1000, 500, 250][Math.min(answer.length, 3) - 1];
-      quizTimer = setTimeout(showIncorrect, delay * settings.answerSpeed);
+      scheduleQuiz(showIncorrect, delay * settings.answerSpeed);
       return;
     }
 
@@ -66,7 +155,7 @@
     feedback.className = 'feedback correct';
     answerInput.disabled = true;
     statsView.render(progress.summary(script), script);
-    quizTimer = setTimeout(nextQuestion, 650);
+    scheduleQuiz(nextQuestion, 650);
   }
 
   function showIncorrect(timeToAnswer = lastInputDuration) {
@@ -93,24 +182,20 @@
   });
 
   $('settings-button').onclick = () => {
-    if (!locked) clearTimeout(quizTimer);
     settings.dialog.showModal();
-    pauseStartedAt = performance.now();
+    syncTimingPause();
   };
   $('quiz-mode').addEventListener('change', () => {
-    clearTimeout(quizTimer);
+    clearQuizTimer();
     modeChanged = true;
   });
   settings.dialog.addEventListener('close', () => {
-    if (pauseStartedAt !== null) {
-      pausedMs += performance.now() - pauseStartedAt;
-      pauseStartedAt = null;
-    }
     if (modeChanged) {
       modeChanged = false;
       nextQuestion();
     } else {
-      checkAnswer();
+      syncTimingPause();
+      if (!manualPaused && inputVisible && !locked) answerInput.focus();
     }
   });
   $('reset-progress').onclick = () => {
@@ -121,12 +206,14 @@
   };
   $('statsSort').onclick = () => statsView.toggleSort(progress.summary(script), script);
   $('metricToggle').onclick = () => statsView.toggleMetric(progress.summary(script), script);
+  pauseButton.onclick = () => setManualPause(true);
+  resumeButton.onclick = () => setManualPause(false);
 
   function submitAnswer() {
-    if (locked || settings.dialog.open) return;
+    if (locked || isTimingPaused()) return;
     const answer = answerInput.value.trim().toLowerCase();
     if (!answer) return;
-    clearTimeout(quizTimer);
+    clearQuizTimer();
     const accepted = current.mode === 'word'
       ? wordQuiz.accepts(current.units, answer)
       : kanaCatalog.acceptedAnswers(current).includes(answer);
@@ -137,10 +224,16 @@
 
   answerInput.addEventListener('input', () => {
     lastInputDuration = answerDuration();
+    if (isTimingPaused()) clearQuizTimer();
     checkAnswer();
   });
+  new IntersectionObserver(([entry]) => {
+    inputVisible = entry.isIntersecting;
+    syncTimingPause();
+  }).observe(answerInput);
+  document.addEventListener('visibilitychange', syncTimingPause);
   document.addEventListener('keydown', event => {
-    if (event.key !== 'Enter' || settings.dialog.open || event.isComposing) return;
+    if (event.key !== 'Enter' || isTimingPaused() || event.isComposing) return;
     if (event.repeat) return;
     if (!locked && event.target === answerInput) {
       event.preventDefault();
@@ -158,4 +251,5 @@
   settings.initialize();
   statsView.render(progress.summary(script), script);
   nextQuestion();
+  resumeButton.focus();
 })();

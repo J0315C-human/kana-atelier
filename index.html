@@ -31,25 +31,38 @@
         <button id="settings-button" class="settings-button" type="button" aria-label="Settings" aria-haspopup="dialog" aria-controls="settings-dialog">⚙︎</button>
       </div>
     </header>
-    <section class="quiz-card" aria-live="polite">
+    <section class="quiz-card is-paused" aria-live="polite">
       <div class="quiz-meta">
         <span id="category">GOJUON</span>
+        <button id="pause-button" class="pause-button" type="button">Pause</button>
       </div>
-      <div class="kana" id="kana">
-        あ
+      <div id="quiz-content" aria-hidden="true" inert>
+        <div class="kana" id="kana">
+          あ
+        </div>
+        <div class="answer-line">
+          <label for="answer">Romaji</label><input id="answer" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="type the sound…"><span id="answer-hint" class="enter-hint">auto-checks</span>
+        </div>
+        <div class="quiz-result">
+          <div id="feedback" class="feedback" role="status"></div>
+          <button id="next" class="next-button" hidden="">Next question <span>→</span></button>
+        </div>
       </div>
-      <div class="answer-line">
-        <label for="answer">Romaji</label><input id="answer" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="type the sound…"><span id="answer-hint" class="enter-hint">auto-checks</span>
+      <div id="pause-screen" class="pause-screen">
+        <p id="pause-message">Ready to practice?</p>
+        <button id="resume-button" class="resume-button" type="button">Begin</button>
       </div>
-      <div id="feedback" class="feedback" role="status"></div><button id="next" class="next-button" hidden="">Next question <span>→</span></button>
     </section>
     <section class="stats">
       <div class="section-heading">
-        <h2>Progress summary</h2>
+        <div class="section-title-controls">
+          <h2>Progress summary</h2>
+          <button id="metricToggle" class="sort-button" type="button" aria-label="Show speed; currently showing accuracy">Accuracy</button>
+        </div>
       </div>
       <div class="stat-grid">
         <div class="stat">
-          <button id="metricToggle" class="sort-button metric-toggle" type="button" aria-label="Show speed; currently showing accuracy">Accuracy</button><strong id="accuracy">—</strong>
+          <span id="summaryMetricLabel" class="stat-label">Overall accuracy</span><strong id="accuracy">—</strong>
           <span class="meter-label">Symbol breakdown</span>
           <div id="symbolBreakdown" class="meter" role="img" aria-label="Symbol breakdown">
             <i class="strong" aria-hidden="true" hidden></i>
@@ -83,7 +96,7 @@
       </div>
       <div class="full-stats">
         <div class="section-heading">
-          <div class="full-stats-title">
+          <div class="section-title-controls">
             <h2>Stats by symbol</h2>
             <button id="statsSort" class="sort-button" aria-label="Sort stats by symbol: Best first; click to show Worst first">Best first ↕</button>
           </div>

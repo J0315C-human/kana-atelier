@@ -209,7 +209,7 @@
   font-size: 12px;
 }
 
-.full-stats-title {
+.section-title-controls {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -234,11 +234,6 @@
 .sort-button:focus-visible {
   outline: 2px solid var(--cyan);
   outline-offset: 2px;
-}
-
-.metric-toggle {
-  display: block;
-  margin-bottom: 11px;
 }
 
 .symbol-romaji {

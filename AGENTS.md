@@ -30,9 +30,11 @@ Kana Atelier is a focused, client-side kana-recall trainer. It should stay fast,
 
 Character and Word mode share question-level attempts, streaks, history, and per-symbol stats. Character mode checks complete correct answers immediately, incorrect guesses after a pause, and either answer when the learner presses Enter. Word mode checks answers only when the learner presses Enter. Correct answers then advance automatically. An incorrect submission shows the expected reading and waits for Next or Enter. Word questions award per-occurrence credit when the best alignments agree.
 
+The quiz starts paused behind a Begin control. Pausing hides the question and answer, and Unpause restores the current question. Hidden quiz content stays in the layout so the panel has the same height in both states; mark it inert while paused. Answer timing and pending quiz transitions pause while practice is paused, Settings is open, the tab is hidden, or the answer field is outside the viewport.
+
 The selected script filters all displayed progress. Both scripts uses combined totals; Hiragana and Katakana use their own attempts, accuracy, streaks, mistake history, and symbol stats. Adaptive question weighting still uses combined symbol stats.
 
-Progress and settings use v2 localStorage keys and ignore older saved data. Each response stores `timeToAnswer` in milliseconds. The Accuracy/Speed view choice is saved with settings. Speed uses correct responses only, allocates word time equally across its kana units, and maps average seconds to bar fill with `100 / (1 + (seconds / 4)²)`.
+Progress and settings use v2 localStorage keys and ignore older saved data. Each response stores `timeToAnswer` in milliseconds, capped at 60 seconds. The Accuracy/Speed view choice is saved with settings. Speed uses correct responses only, allocates word time equally across its kana units, and maps average seconds to bar fill with `100 / (1 + (seconds / 4)²)`.
 
 When extending the app, favor small state transitions and explicit UI updates over introducing a framework or broad abstraction. Preserve the distinction between a completed correct answer and an incorrect answer awaiting acknowledgement, since that distinction controls keyboard behavior and user pacing.
 

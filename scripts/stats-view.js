@@ -107,6 +107,7 @@ const statsView = (() => {
     $('metricToggle').textContent = metric === 'speed' ? 'Speed' : 'Accuracy';
     $('metricToggle').setAttribute('aria-label', metric === 'speed'
       ? 'Show accuracy; currently showing speed' : 'Show speed; currently showing accuracy');
+    $('summaryMetricLabel').textContent = metric === 'speed' ? 'Average time per symbol' : 'Overall accuracy';
     $('symbolMetricLabel').textContent = metric.toUpperCase();
     $('streak').textContent = streak;
     $('best').textContent = best;
