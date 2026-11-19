@@ -1,21 +1,40 @@
 const progress = (() => {
-  const storageKey = 'kana-atelier-progress-v1';
+  const storageKey = 'kana-atelier-progress-v2';
   const emptySummary = () => ({
     stats: {}, attempts: 0, correct: 0, streak: 0, best: 0, history: []
   });
   const state = JSON.parse(localStorage.getItem(storageKey) || 'null') || emptySummary();
   state.history = state.history || [];
+  state.responses = state.responses || [];
   state.byScript = state.byScript || {};
   for (const script of ['hiragana', 'katakana']) {
-    state.byScript[script] = state.byScript[script] || {
-      ...emptySummary(),
-      // Older progress only has combined totals, but mistakes include their script.
-      history: state.history.filter(entry => entry.script === script)
-    };
+    state.byScript[script] = state.byScript[script] || emptySummary();
+  }
+
+  const emptySpeed = () => ({totalMs: 0, units: 0, symbols: {}});
+  const speed = {both: emptySpeed(), hiragana: emptySpeed(), katakana: emptySpeed()};
+
+  function addSpeed(target, response) {
+    if (!response.correct) return;
+    const unitMs = response.timeToAnswer / response.symbols.length;
+    target.totalMs += response.timeToAnswer;
+    target.units += response.symbols.length;
+    for (const key of response.symbols) {
+      const symbol = target.symbols[key] || {totalMs: 0, count: 0};
+      symbol.totalMs += unitMs;
+      symbol.count++;
+      target.symbols[key] = symbol;
+    }
+  }
+
+  for (const response of state.responses) {
+    addSpeed(speed.both, response);
+    addSpeed(speed[response.script], response);
   }
 
   function summary(scriptChoice) {
-    return scriptChoice === 'both' ? state : state.byScript[scriptChoice];
+    const data = scriptChoice === 'both' ? state : state.byScript[scriptChoice];
+    return {...data, speed: speed[scriptChoice]};
   }
 
   function weight(symbol) {
@@ -72,11 +91,19 @@ const progress = (() => {
     }
   }
 
-  function record(question, correct, answer) {
+  function record(question, correct, answer, timeToAnswer) {
     const scores = correct ? question.units.map(() => true)
       : question.mode === 'word' ? wordQuiz.scoreMistake(question.units, answer) : [false];
     recordIn(state, question, correct, answer, scores);
     recordIn(state.byScript[question.script], question, correct, answer, scores);
+    const response = {
+      script: question.script, mode: question.mode, prompt: question.prompt,
+      answer, correct, timeToAnswer: Math.max(0, Math.round(timeToAnswer)),
+      symbols: question.units.map(({symbol}) => symbol.key || symbol.romaji)
+    };
+    state.responses.push(response);
+    addSpeed(speed.both, response);
+    addSpeed(speed[question.script], response);
     localStorage.setItem(storageKey, JSON.stringify(state));
   }
 

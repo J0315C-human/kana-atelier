@@ -1,5 +1,5 @@
 const settings = (() => {
-  const storageKey = 'kana-atelier-settings-v1';
+  const storageKey = 'kana-atelier-settings-v2';
   const $ = id => document.getElementById(id);
   const fontOptions = [
     ['Shippori Mincho', "'Shippori Mincho',serif"],
@@ -26,6 +26,7 @@ const settings = (() => {
   const actions = document.querySelector('.header-actions');
   const brandText = document.querySelector('.brand-copy');
   const savedSettings = readSettings();
+  let metric = savedSettings.metric === 'speed' ? 'speed' : 'accuracy';
   modeControl.value = savedSettings.mode === 'word' ? 'word' : 'character';
   speedControl.disabled = modeControl.value === 'word';
   let fontIndex = Math.max(0, fontOptions.findIndex(([name]) => name === savedSettings.font));
@@ -45,7 +46,8 @@ const settings = (() => {
     localStorage.setItem(storageKey, JSON.stringify({
       mode: modeControl.value,
       answerSpeed: speedControl.value,
-      font: fontOptions[fontIndex][0]
+      font: fontOptions[fontIndex][0],
+      metric
     }));
   }
 
@@ -109,6 +111,11 @@ const settings = (() => {
     dialog,
     get mode() { return modeControl.value; },
     get answerSpeed() { return Number(speedControl.value); },
+    get metric() { return metric; },
+    setMetric(value) {
+      metric = value;
+      saveSettings();
+    },
     applyQuestionFont,
     initialize
   };

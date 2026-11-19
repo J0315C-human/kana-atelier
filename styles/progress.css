@@ -28,7 +28,7 @@
 
 .stat-grid {
   display: grid;
-  grid-template-columns: 2fr 1fr 1fr;
+  grid-template-columns: 2fr repeat(3, 1fr);
   gap: 1px;
   border: 1px solid var(--line);
   border-top: 0;
@@ -214,6 +214,11 @@
   outline-offset: 2px;
 }
 
+.metric-toggle {
+  display: block;
+  margin-bottom: 11px;
+}
+
 .symbol-romaji {
   overflow-wrap: anywhere;
   width: 42px;
@@ -243,7 +248,7 @@
 }
 
 .symbol-pct {
-  width: 32px;
+  width: 42px;
   flex: none;
   text-align: right;
 }
@@ -287,6 +292,10 @@
   }
 
   .stat:first-child {
+    grid-column: span 2;
+  }
+
+  .stat:last-child {
     grid-column: span 2;
   }
 

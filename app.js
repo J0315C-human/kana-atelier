@@ -10,6 +10,15 @@
   let locked = false;
   let quizTimer;
   let modeChanged = false;
+  let questionStartedAt;
+  let pausedMs = 0;
+  let pauseStartedAt = null;
+  let lastInputDuration = 0;
+
+  function answerDuration(now = performance.now()) {
+    const currentPause = pauseStartedAt === null ? 0 : now - pauseStartedAt;
+    return Math.max(0, now - questionStartedAt - pausedMs - currentPause);
+  }
 
   function nextQuestion() {
     clearTimeout(quizTimer);
@@ -21,13 +30,16 @@
     $('kana').textContent = current.prompt;
     settings.applyQuestionFont();
     $('category').textContent = (isWord ? 'Word' : current.category).toUpperCase();
-    $('progress').textContent = `QUESTION ${String(progress.summary(script).attempts + 1).padStart(2, '0')}`;
     answerInput.value = '';
     answerInput.disabled = false;
     feedback.textContent = '';
     feedback.className = 'feedback';
     nextButton.hidden = true;
     answerInput.focus();
+    questionStartedAt = performance.now();
+    pausedMs = 0;
+    pauseStartedAt = settings.dialog.open ? questionStartedAt : null;
+    lastInputDuration = 0;
   }
 
   function checkAnswer() {
@@ -44,12 +56,12 @@
       return;
     }
 
-    showCorrect(answer);
+    showCorrect(answer, lastInputDuration);
   }
 
-  function showCorrect(answer) {
+  function showCorrect(answer, timeToAnswer) {
     locked = true;
-    progress.record(current, true, answer);
+    progress.record(current, true, answer, timeToAnswer);
     feedback.textContent = 'Correct — nice recall.';
     feedback.className = 'feedback correct';
     answerInput.disabled = true;
@@ -57,12 +69,12 @@
     quizTimer = setTimeout(nextQuestion, 650);
   }
 
-  function showIncorrect() {
+  function showIncorrect(timeToAnswer = lastInputDuration) {
     const answer = answerInput.value.trim().toLowerCase();
     if (locked || !answer) return;
 
     locked = true;
-    progress.record(current, false, answer);
+    progress.record(current, false, answer, timeToAnswer);
     feedback.innerHTML = `Not quite. The answer is <strong>${current.romaji}</strong>`;
     feedback.className = 'feedback incorrect';
     answerInput.disabled = true;
@@ -83,12 +95,17 @@
   $('settings-button').onclick = () => {
     if (!locked) clearTimeout(quizTimer);
     settings.dialog.showModal();
+    pauseStartedAt = performance.now();
   };
   $('quiz-mode').addEventListener('change', () => {
     clearTimeout(quizTimer);
     modeChanged = true;
   });
   settings.dialog.addEventListener('close', () => {
+    if (pauseStartedAt !== null) {
+      pausedMs += performance.now() - pauseStartedAt;
+      pauseStartedAt = null;
+    }
     if (modeChanged) {
       modeChanged = false;
       nextQuestion();
@@ -103,6 +120,7 @@
     }
   };
   $('statsSort').onclick = () => statsView.toggleSort(progress.summary(script), script);
+  $('metricToggle').onclick = () => statsView.toggleMetric(progress.summary(script), script);
 
   function submitAnswer() {
     if (locked || settings.dialog.open) return;
@@ -112,11 +130,15 @@
     const accepted = current.mode === 'word'
       ? wordQuiz.accepts(current.units, answer)
       : kanaCatalog.acceptedAnswers(current).includes(answer);
-    if (accepted) showCorrect(answer);
-    else showIncorrect();
+    const timeToAnswer = answerDuration();
+    if (accepted) showCorrect(answer, timeToAnswer);
+    else showIncorrect(timeToAnswer);
   }
 
-  answerInput.addEventListener('input', checkAnswer);
+  answerInput.addEventListener('input', () => {
+    lastInputDuration = answerDuration();
+    checkAnswer();
+  });
   document.addEventListener('keydown', event => {
     if (event.key !== 'Enter' || settings.dialog.open || event.isComposing) return;
     if (event.repeat) return;
