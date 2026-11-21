@@ -138,10 +138,11 @@
     const answer = answerInput.value.trim().toLowerCase();
     if (!answer) return;
 
-    if (!kanaCatalog.acceptedAnswers(current).includes(answer)) {
-      // Base the delay on the guess so it gives no clue about the expected answer.
+    const acceptedAnswers = kanaCatalog.acceptedAnswers(current);
+    if (!acceptedAnswers.includes(answer)) {
       const delay = [1000, 500, 250][Math.min(answer.length, 3) - 1];
-      scheduleQuiz(showIncorrect, delay * settings.answerSpeed);
+      const isPartialAnswer = acceptedAnswers.some(reading => reading.startsWith(answer));
+      scheduleQuiz(showIncorrect, delay * settings.answerSpeed * (isPartialAnswer ? 4 : 1));
       return;
     }
 
