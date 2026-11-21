@@ -7,6 +7,12 @@ const wordQuiz = (() => {
   ].map(([kana, romaji]) => ({kana, romaji}));
   const symbols = new Map([...kanaCatalog.items, ...extraSymbols].map(item => [item.kana, item]));
   const pools = {};
+  // Final-kana readings for words with a contextual pronunciation.
+  const checkExceptions = new Map([
+    ['こんにちは', ['wa', 'ha']],
+    ['こんばんは', ['wa', 'ha']],
+    ['それでは', ['wa', 'ha']]
+  ]);
 
   function question(prompt, script) {
     const kana = prompt.replace(/[ァ-ヶ]/g, glyph => String.fromCharCode(glyph.charCodeAt(0) - 96));
@@ -19,8 +25,8 @@ const wordQuiz = (() => {
 
     for (const [index, unit] of units.entries()) {
       const next = units[index + 1];
-      if (!next && (kana === 'こんにちは' || kana === 'こんばんは')) {
-        unit.readings = ['wa', 'ha'];
+      if (!next && checkExceptions.has(kana)) {
+        unit.readings = checkExceptions.get(kana);
       } else if (unit.symbol.kana === 'っ') {
         const consonant = next.readings[0][0];
         unit.readings = next.readings[0].startsWith('ch') ? ['t', 'c'] : [consonant];
@@ -117,5 +123,11 @@ const wordQuiz = (() => {
     return result;
   }
 
-  return {pool, question, accepts, scoreMistake, extraSymbols};
+  function acceptedAnswers({units}) {
+    const answers = units.reduce((prefixes, {readings}) =>
+      prefixes.flatMap(prefix => readings.map(reading => prefix + reading)), ['']);
+    return [...new Set(answers)];
+  }
+
+  return {pool, question, accepts, acceptedAnswers, scoreMistake, extraSymbols};
 })();

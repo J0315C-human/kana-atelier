@@ -165,7 +165,12 @@
 
     locked = true;
     progress.record(current, false, answer, timeToAnswer);
-    feedback.innerHTML = `Not quite. The answer is <strong>${current.romaji}</strong>`;
+    const readings = current.mode === 'word'
+      ? wordQuiz.acceptedAnswers(current)
+      : kanaCatalog.acceptedAnswers(current);
+    const expected = document.createElement('strong');
+    expected.textContent = new Intl.ListFormat('en-US', {type: 'disjunction'}).format(readings);
+    feedback.replaceChildren('Not quite. The answer is ', expected);
     feedback.className = 'feedback incorrect';
     answerInput.disabled = true;
     nextButton.hidden = false;
