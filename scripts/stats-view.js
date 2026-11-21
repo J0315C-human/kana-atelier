@@ -28,11 +28,10 @@ const statsView = (() => {
 
   function renderSymbols(stats, speed, script, metric) {
     const counts = {strong: 0, learning: 0, 'needs-work': 0, new: 0};
-    const practicedExtras = wordQuiz.extraSymbols.filter(symbol => stats[symbol.key]);
+    const practicedExtras = wordQuiz.extraSymbols.filter(symbol => stats[symbol.kana]);
     const symbols = [...kanaCatalog.items, ...practicedExtras].map((item, index) => {
-      const key = item.key || item.romaji;
-      const result = stats[key] || {correct: 0, total: 0};
-      const timing = speed.symbols[key];
+      const result = stats[item.kana] || {correct: 0, total: 0};
+      const timing = speed.symbols[item.kana];
       const averageMs = timing && timing.count ? timing.totalMs / timing.count : null;
       const value = metric === 'speed'
         ? (averageMs === null ? null : speedScore(averageMs))

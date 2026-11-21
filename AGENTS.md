@@ -34,7 +34,7 @@ The quiz starts paused behind a Begin control. Pausing hides the question and an
 
 The selected script filters all displayed progress. Both scripts uses combined totals; Hiragana and Katakana use their own attempts, accuracy, streaks, mistake history, and symbol stats. Adaptive question weighting still uses combined symbol stats.
 
-Progress and settings use v2 localStorage keys and ignore older saved data. Each response stores `timeToAnswer` in milliseconds, capped at 60 seconds. The Accuracy/Speed view and symbol sort direction are saved with settings. Speed uses correct responses only, allocates word time equally across its kana units, and maps average seconds to bar fill with `100 / (1 + (seconds / 4)²)`.
+Progress uses the v3 localStorage key and starts fresh when upgrading from v2. Per-symbol accuracy, speed, and adaptive weighting use the canonical hiragana as the symbol key. Settings use the v2 key and store the Accuracy/Speed view and symbol sort direction. Each response stores `timeToAnswer` in milliseconds, capped at 60 seconds. Speed uses correct responses only, allocates word time equally across its kana units, and maps average seconds to bar fill with `100 / (1 + (seconds / 4)²)`.
 
 When extending the app, favor small state transitions and explicit UI updates over introducing a framework or broad abstraction. Preserve the distinction between a completed correct answer and an incorrect answer awaiting acknowledgement, since that distinction controls keyboard behavior and user pacing.
 
@@ -57,6 +57,16 @@ Less code is good, opt for simplicity and elegance.
 ## Testing Guidelines
 
 There is no test framework currently. Run `npm run check` before committing. Manually test correct auto-submit, incorrect-answer confirmation, Enter-to-advance, font switching, script switching, adaptive stats, history, reset progress, and localStorage persistence.
+
+## Known Issues
+
+The browser issues below were reproduced in Chrome. The Word mode examples were verified against the bundled prompts and answer matcher.
+
+1. **Multiple tabs can lose or restore saved progress.** Open two tabs on the same origin before answering, submit one answer in each, then reload. Only one attempt is saved. If one tab uses Reset Progress, submitting an answer in the other tab can restore the cleared attempts. Each tab loads progress once and writes its entire in-memory snapshot on every answer. [Progress persistence](scripts/progress.js)
+2. **A full storage quota freezes the quiz.** In a disposable browser profile, fill the app origin’s `localStorage` to its quota, then submit an answer. The field stays editable, feedback stays blank, and the quiz stops accepting answers. `progress.record()` appends responses indefinitely and can throw `QuotaExceededError` after the question is locked, before the UI shows feedback or schedules the next question. [Quiz submission](app.js) · [Progress persistence](scripts/progress.js)
+3. **Character mode grades unfinished IME composition.** On the `あ` prompt, start composing `z` in the answer field and leave it uncommitted past the auto-check delay. The quiz records a mistake before composition ends. The Enter handler checks `isComposing`, while the input handler still triggers automatic grading. [Input handling](app.js)
+4. **Word mode rejects some macron readings.** Submit `kyō` for `きょう` or `kekkō` for `けっこう`. Both are marked wrong, while `kyou` and `kekkou` pass. `kōhī` passes for `コーヒー` because normalization expands `ō` to `oo`. That expansion misses long vowels spelled `ou`. [Word matching](scripts/words.js) · [Library of Congress romanization table, section 2.5](https://www.loc.gov/catdir/cpso/romanization/japanese.pdf)
+5. **Word mode gives the wrong reading for `それでは`.** Submit `soredewa` and the quiz marks it wrong, displaying `soredeha` as the expected answer. The contextual reading for the particle `は` is `wa`, which the app currently adds only for `こんにちは` and `こんばんは`. [Contextual word readings](scripts/words.js) · [Library of Congress romanization table, section 2.3.1](https://www.loc.gov/catdir/cpso/romanization/japanese.pdf)
 
 ## Commit & Pull Request Guidelines
 

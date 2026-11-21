@@ -1,5 +1,5 @@
 const progress = (() => {
-  const storageKey = 'kana-atelier-progress-v2';
+  const storageKey = 'kana-atelier-progress-v3';
   const emptySummary = () => ({
     stats: {}, attempts: 0, correct: 0, streak: 0, best: 0, history: []
   });
@@ -46,7 +46,7 @@ const progress = (() => {
   }
 
   function weight(symbol) {
-    const stats = state.stats[symbol.key || symbol.romaji];
+    const stats = state.stats[symbol.kana];
     const accuracy = stats && stats.total ? stats.correct / stats.total : 0;
     return Math.max(1, Math.round(1 + (1 - accuracy) * 5));
   }
@@ -78,11 +78,11 @@ const progress = (() => {
   function recordIn(summary, question, correct, answer, scores) {
     question.units.forEach(({symbol}, index) => {
       if (scores[index] === null) return;
-      const key = symbol.key || symbol.romaji;
-      const stats = summary.stats[key] || {correct: 0, total: 0};
+      const {kana} = symbol;
+      const stats = summary.stats[kana] || {correct: 0, total: 0};
       stats.total++;
       if (scores[index]) stats.correct++;
-      summary.stats[key] = stats;
+      summary.stats[kana] = stats;
     });
     summary.attempts++;
     if (correct) {
@@ -107,7 +107,7 @@ const progress = (() => {
     const response = {
       script: question.script, mode: question.mode, prompt: question.prompt,
       answer, correct, timeToAnswer: capAnswerTime(timeToAnswer),
-      symbols: question.units.map(({symbol}) => symbol.key || symbol.romaji)
+      symbols: question.units.map(({symbol}) => symbol.kana)
     };
     state.responses.push(response);
     addSpeed(speed.both, response);
