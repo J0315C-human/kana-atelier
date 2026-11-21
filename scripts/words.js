@@ -19,8 +19,7 @@ const wordQuiz = (() => {
     const units = [];
     for (let offset = 0; offset < kana.length;) {
       const symbol = symbols.get(kana.slice(offset, offset + 2)) || symbols.get(kana[offset]);
-      const aliases = kanaCatalog.acceptedAnswers(symbol).filter(reading => reading !== symbol.romaji);
-      units.push({symbol, readings: [symbol.romaji, ...aliases]});
+      units.push({symbol, readings: kanaCatalog.acceptedAnswers(symbol)});
       offset += symbol.kana.length;
     }
 

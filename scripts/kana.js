@@ -148,12 +148,12 @@ const kanaCatalog = (() => {
   );
 
   const aliases = {
-    'し': ['si', 'shi'], 'ち': ['ti', 'chi'], 'つ': ['tu', 'tsu'], 'ふ': ['fu', 'hu'],
-    'じ': ['ji', 'zi'], 'ぢ': ['ji', 'di', 'zi'], 'づ': ['zu', 'du'], 'を': ['o', 'wo'],
+    'し': ['shi', 'si'], 'ち': ['chi', 'ti'], 'つ': ['tsu', 'tu'], 'ふ': ['fu', 'hu'],
+    'じ': ['ji', 'zi'], 'ぢ': ['ji', 'di', 'zi'], 'づ': ['zu', 'du'], 'を': ['wo', 'o'],
     'ん': ['n', 'nn'], 'しゃ': ['sha', 'sya'], 'しゅ': ['shu', 'syu'], 'しょ': ['sho', 'syo'],
     'ちゃ': ['cha', 'tya'], 'ちゅ': ['chu', 'tyu'], 'ちょ': ['cho', 'tyo'],
     'じゃ': ['ja', 'jya', 'zya'], 'じゅ': ['ju', 'jyu', 'zyu'], 'じょ': ['jo', 'jyo', 'zyo'],
-    'ぢゃ': ['ja', 'dja', 'dya'], 'ぢゅ': ['ju', 'dju', 'dyu'], 'ぢょ': ['jo', 'djo', 'dyo']
+    'ぢゃ': ['dja', 'dya', 'ja'], 'ぢゅ': ['dju', 'dyu', 'ju'], 'ぢょ': ['djo', 'dyo', 'jo']
   };
 
   const acceptedAnswers = item => aliases[item.kana] || [item.romaji];
