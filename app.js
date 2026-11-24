@@ -117,7 +117,9 @@
     $('kana').classList.toggle('word-prompt', isWord);
     $('kana').textContent = current.prompt;
     settings.applyQuestionFont();
-    $('category').textContent = (isWord ? 'Word' : current.category).toUpperCase();
+    const scriptLabel = current.script === 'hiragana' ? 'Hiragana' : 'Katakana';
+    const category = isWord ? 'word' : current.category;
+    $('category').textContent = `${scriptLabel} - ${category[0].toUpperCase()}${category.slice(1)}`;
     answerInput.value = '';
     answerInput.disabled = false;
     feedback.textContent = '';
