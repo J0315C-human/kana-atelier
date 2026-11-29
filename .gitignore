@@ -1,0 +1,7 @@
+# macOS metadata
+.DS_*
+DS_*
+
+# Local dependencies and npm logs
+node_modules/
+npm-debug.log*

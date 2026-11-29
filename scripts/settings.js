@@ -20,6 +20,7 @@ const settings = (() => {
   const dialog = $('settings-dialog');
   const speedControl = $('answer-speed');
   const modeControl = $('quiz-mode');
+  const categoryControls = [...$('kana-categories').querySelectorAll('input')];
   const fontButton = $('fontSwitch');
   const fontLabel = fontButton.querySelector('span');
   const header = document.querySelector('.topbar');
@@ -34,6 +35,23 @@ const settings = (() => {
   if (Array.from(speedControl.options).some(option => option.value === savedSettings.answerSpeed)) {
     speedControl.value = savedSettings.answerSpeed;
   }
+  if (Array.isArray(savedSettings.categories) &&
+      categoryControls.some(control => savedSettings.categories.includes(control.value))) {
+    for (const control of categoryControls) {
+      control.checked = savedSettings.categories.includes(control.value);
+    }
+  }
+
+  function selectedCategories() {
+    return categoryControls.filter(control => control.checked).map(control => control.value);
+  }
+
+  function updateCategoryControls() {
+    const onlyOne = selectedCategories().length === 1;
+    for (const control of categoryControls) {
+      control.disabled = onlyOne && control.checked;
+    }
+  }
 
   function readSettings() {
     try {
@@ -46,6 +64,7 @@ const settings = (() => {
   function saveSettings() {
     localStorage.setItem(storageKey, JSON.stringify({
       mode: modeControl.value,
+      categories: selectedCategories(),
       answerSpeed: speedControl.value,
       font: fontOptions[fontIndex][0],
       metric,
@@ -105,6 +124,11 @@ const settings = (() => {
       saveSettings();
     });
     speedControl.addEventListener('change', saveSettings);
+    $('kana-categories').addEventListener('change', () => {
+      updateCategoryControls();
+      saveSettings();
+    });
+    updateCategoryControls();
     if (fontOptions[fontIndex][1] !== null) applyFont();
     updateFontButton();
   }
@@ -112,6 +136,7 @@ const settings = (() => {
   return {
     dialog,
     get mode() { return modeControl.value; },
+    get categories() { return selectedCategories(); },
     get answerSpeed() { return Number(speedControl.value); },
     get metric() { return metric; },
     get sortOrder() { return sortOrder; },

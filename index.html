@@ -123,6 +123,14 @@
       <option value="2">Normal</option>
       <option value="4">Slow</option>
     </select>
+    <fieldset id="kana-categories" class="kana-categories" aria-describedby="category-help">
+      <legend>Kana categories</legend>
+      <p id="category-help">Choose at least one. Words use only the selected categories.</p>
+      <label><input type="checkbox" value="gojuon" checked> Basic kana (gojuon)</label>
+      <label><input type="checkbox" value="dakuon" checked> Kana with dakuten or handakuten</label>
+      <label><input type="checkbox" value="combo" checked> Kana combinations (yōon)</label>
+      <label><input type="checkbox" value="extended" checked> Extended kana</label>
+    </fieldset>
     <form method="dialog">
       <button id="reset-progress" class="reset-button" type="button">Reset progress</button>
       <button type="submit">Done</button>

@@ -4,7 +4,7 @@ const wordQuiz = (() => {
     ['っ', 'double consonant'], ['ー', 'long vowel'], ['でゅ', 'dyu'],
     ['ぁ', 'a'], ['ぃ', 'i'], ['ぅ', 'u'], ['ぇ', 'e'], ['ぉ', 'o'],
     ['ゃ', 'ya'], ['ゅ', 'yu'], ['ょ', 'yo']
-  ].map(([kana, romaji]) => ({kana, romaji}));
+  ].map(([kana, romaji]) => ({kana, romaji, category: kana === 'でゅ' ? 'extended' : 'gojuon'}));
   const symbols = new Map([...kanaCatalog.items, ...extraSymbols].map(item => [item.kana, item]));
   const pools = {};
   // Final-kana readings for words with a contextual pronunciation.

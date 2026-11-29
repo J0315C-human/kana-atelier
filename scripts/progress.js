@@ -51,12 +51,15 @@ const progress = (() => {
     return Math.max(1, Math.round(1 + (1 - accuracy) * 5));
   }
 
-  function selectQuestion(mode, scriptChoice) {
-    const chooseScript = () => scriptChoice === 'both'
-      ? (Math.random() < 0.5 ? 'hiragana' : 'katakana') : scriptChoice;
+  function selectQuestion(mode, scriptChoice, categories) {
+    const scripts = scriptChoice === 'both' ? ['hiragana', 'katakana'] : [scriptChoice];
 
     if (mode === 'word') {
-      const words = wordQuiz.pool(chooseScript());
+      const pools = scripts.map(script => wordQuiz.pool(script).filter(word =>
+        word.units.every(({symbol}) => categories.includes(symbol.category))
+      )).filter(words => words.length);
+      if (!pools.length) return null;
+      const words = pools.length === 1 ? pools[0] : pools[Math.floor(Math.random() * pools.length)];
       const weights = words.map(({units}) =>
         units.reduce((sum, unit) => sum + weight(unit.symbol), 0) / units.length
       );
@@ -68,9 +71,10 @@ const progress = (() => {
       return words[words.length - 1];
     }
 
-    const weighted = kanaCatalog.items.flatMap(item => Array(weight(item)).fill(item));
+    const eligible = kanaCatalog.items.filter(item => categories.includes(item.category));
+    const weighted = eligible.flatMap(item => Array(weight(item)).fill(item));
     const item = weighted[Math.floor(Math.random() * weighted.length)];
-    const script = chooseScript();
+    const script = scripts.length === 1 ? scripts[0] : scripts[Math.floor(Math.random() * scripts.length)];
     const prompt = script === 'katakana' ? kanaCatalog.toKatakana(item.kana) : item.kana;
     return {...item, prompt, script, mode, units: [{symbol: item}]};
   }

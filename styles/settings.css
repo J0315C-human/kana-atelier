@@ -34,6 +34,24 @@
   margin-top: 8px;
 }
 
+.kana-categories {
+  display: grid;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 10px 12px 12px;
+  border: 1px solid var(--line);
+}
+
+.kana-categories p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.kana-categories input {
+  margin: 0;
+  accent-color: var(--accent);
+}
+
 .settings-dialog form {
   display: flex;
   flex-wrap: wrap;

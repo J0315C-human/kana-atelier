@@ -15,7 +15,7 @@
   let locked = false;
   let quizTimer;
   let pendingAction = null;
-  let modeChanged = false;
+  let questionSettingsChanged = false;
   let manualPaused = true;
   let hasStarted = false;
   let inputVisible = false;
@@ -110,22 +110,26 @@
 
   function nextQuestion() {
     clearQuizTimer();
-    locked = false;
-    current = progress.selectQuestion(settings.mode, script);
-    const isWord = current.mode === 'word';
+    current = progress.selectQuestion(settings.mode, script, settings.categories);
+    locked = !current;
+    const isWord = settings.mode === 'word';
     $('answer-hint').hidden = isWord;
     $('kana').classList.toggle('word-prompt', isWord);
-    $('kana').textContent = current.prompt;
+    $('kana').textContent = current ? current.prompt : '—';
     settings.applyQuestionFont();
-    const scriptLabel = current.script === 'hiragana' ? 'Hiragana' : 'Katakana';
-    const category = isWord ? 'word' : current.category;
-    $('category').textContent = `${scriptLabel} - ${category[0].toUpperCase()}${category.slice(1)}`;
+    let questionLabel = 'Word';
+    if (current) {
+      const scriptLabel = current.script === 'hiragana' ? 'Hiragana' : 'Katakana';
+      const category = isWord ? 'word' : current.category;
+      questionLabel = `${scriptLabel} - ${category[0].toUpperCase()}${category.slice(1)}`;
+    }
+    $('category').textContent = questionLabel;
     answerInput.value = '';
-    answerInput.disabled = false;
-    feedback.textContent = '';
+    answerInput.disabled = !current;
+    feedback.textContent = current ? '' : 'No words match. Choose more kana categories in Settings or switch scripts.';
     feedback.className = 'feedback';
     nextButton.hidden = true;
-    if (!manualPaused && !settings.dialog.open) answerInput.focus();
+    if (current && !manualPaused && !settings.dialog.open) answerInput.focus();
     questionStartedAt = performance.now();
     pausedMs = 0;
     pauseStartedAt = isTimingPaused() ? questionStartedAt : null;
@@ -193,13 +197,16 @@
     settings.dialog.showModal();
     syncTimingPause();
   };
-  $('quiz-mode').addEventListener('change', () => {
+  function refreshQuestionOnClose() {
     clearQuizTimer();
-    modeChanged = true;
-  });
+    questionSettingsChanged = true;
+  }
+
+  $('quiz-mode').addEventListener('change', refreshQuestionOnClose);
+  $('kana-categories').addEventListener('change', refreshQuestionOnClose);
   settings.dialog.addEventListener('close', () => {
-    if (modeChanged) {
-      modeChanged = false;
+    if (questionSettingsChanged) {
+      questionSettingsChanged = false;
       nextQuestion();
     } else {
       syncTimingPause();
