@@ -1,3 +1,4 @@
+import type {MistakeAnalysis} from './mistake-analysis.js';
 import {byId as $, findElement} from './dom.js';
 import {kanaCatalog} from './kana.js';
 import type {Mistake, PracticeSummary, SpeedSummary, Summary} from './progress-data.js';
@@ -31,6 +32,55 @@ export const statsView = (() => {
         .toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'});
       list.append(row);
     }
+  }
+
+  function renderAnalysisList(id: string, entries: HTMLElement[][]) {
+    const list = $(id);
+    list.hidden = entries.length === 0;
+    $(`${id}-empty`).hidden = entries.length > 0;
+    list.replaceChildren(...entries.map(parts => {
+      const item = document.createElement('li');
+      item.append(...parts);
+      return item;
+    }));
+  }
+
+  function renderAnalysis(analysis: MistakeAnalysis) {
+    function label(className: string, text: string) {
+      const span = document.createElement('span');
+      span.className = className;
+      span.textContent = text;
+      return span;
+    }
+
+    function row(...content: HTMLElement[]) {
+      const line = document.createElement('div');
+      line.className = 'analysis-row';
+      line.append(...content);
+      return line;
+    }
+
+    function symbol(kana: string, reading?: string) {
+      const item = document.createElement('span');
+      item.className = 'analysis-symbol';
+      item.append(label('analysis-kana', kana));
+      if (reading) item.append(label('analysis-romaji', reading));
+      return item;
+    }
+
+    $('common-mistakes-headings').hidden = analysis.commonMistakes.length === 0;
+    renderAnalysisList('common-mistakes', analysis.commonMistakes.map(({prompt, answer, expected}) => {
+      return [row(symbol(prompt, expected), label('analysis-reading', `“${answer}”`))];
+    }));
+
+    renderAnalysisList('mix-ups', analysis.mixUps.map(({first, second, firstReading, secondReading, script}) => {
+      const displayKana = script === 'katakana' ? kanaCatalog.toKatakana : (kana: string) => kana;
+      return [row(
+        symbol(displayKana(first), firstReading),
+        label('analysis-arrow', ' ↔ '),
+        symbol(displayKana(second), secondReading)
+      )];
+    }));
   }
 
   function renderSymbols(stats: Summary['stats'], speed: SpeedSummary, script: ScriptChoice, metric: Metric) {
@@ -140,5 +190,5 @@ export const statsView = (() => {
     render(state, script);
   }
 
-  return {render, toggleSort, toggleMetric};
+  return {render, renderAnalysis, toggleSort, toggleMetric};
 })();

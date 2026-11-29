@@ -38,6 +38,7 @@ export interface Summary {
 export interface SavedProgress extends Summary {
   byScript: Record<Script, Summary>;
   responses: QuizResponse[];
+  analysis: unknown;
 }
 
 export interface SpeedSummary {
@@ -94,6 +95,7 @@ export function readProgress(key: string): SavedProgress {
       hiragana: readSummary(byScript.hiragana),
       katakana: readSummary(byScript.katakana)
     },
+    analysis: data.analysis,
     responses: Array.isArray(data.responses) ? data.responses.filter(isResponse) : []
   };
 }

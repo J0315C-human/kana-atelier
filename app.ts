@@ -202,6 +202,7 @@ interface PendingAction {
     answerInput.disabled = true;
     nextButton.hidden = false;
     statsView.render(progress.summary(script), script);
+    statsView.renderAnalysis(progress.mistakes(script));
   }
 
   scriptButtons.forEach(button => {
@@ -212,6 +213,7 @@ interface PendingAction {
       button.classList.add('active');
       script = selected;
       statsView.render(progress.summary(script), script);
+      statsView.renderAnalysis(progress.mistakes(script));
       nextQuestion();
     };
   });
@@ -289,6 +291,7 @@ interface PendingAction {
 
   settings.initialize();
   statsView.render(progress.summary(script), script);
+  statsView.renderAnalysis(progress.mistakes(script));
   nextQuestion();
   resumeButton.focus();
 })();

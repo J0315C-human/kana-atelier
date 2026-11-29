@@ -1,4 +1,5 @@
 import {kanaCatalog} from './kana.js';
+import {loadMistakeAnalysis, recordForAnalysis, summarizeMistakes} from './mistake-analysis.js';
 import {wordQuiz} from './words.js';
 import {readProgress} from './progress-data.js';
 import type {PracticeSummary, QuizResponse, SpeedSummary, Summary} from './progress-data.js';
@@ -7,6 +8,9 @@ import type {KanaCategory, KanaSymbol, Question, QuizMode, Script, ScriptChoice,
 export const progress = (() => {
   const storageKey = 'kana-atelier-progress-v3';
   const state = readProgress(storageKey);
+  const analysis = loadMistakeAnalysis(state.analysis, state.responses);
+  const rebuiltAnalysis = state.analysis !== analysis;
+  state.analysis = analysis;
 
   const emptySpeed = (): SpeedSummary => ({totalMs: 0, units: 0, symbols: {}});
   const speed = {both: emptySpeed(), hiragana: emptySpeed(), katakana: emptySpeed()};
@@ -35,7 +39,13 @@ export const progress = (() => {
     addSpeed(speed.both, response);
     addSpeed(speed[response.script], response);
   }
-  if (cappedSavedTimes) localStorage.setItem(storageKey, JSON.stringify(state));
+  if (cappedSavedTimes || (rebuiltAnalysis && state.responses.length > 0)) {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(state));
+    } catch {
+      // Keep the rebuilt analysis available for this session if storage is full.
+    }
+  }
 
   function summary(scriptChoice: ScriptChoice): PracticeSummary {
     const data: Summary = scriptChoice === 'both' ? state : state.byScript[scriptChoice];
@@ -126,6 +136,7 @@ export const progress = (() => {
       symbols: question.units.map(({symbol}) => symbol.kana)
     };
     state.responses.push(response);
+    recordForAnalysis(analysis, response);
     addSpeed(speed.both, response);
     addSpeed(speed[question.script], response);
     localStorage.setItem(storageKey, JSON.stringify(state));
@@ -135,5 +146,8 @@ export const progress = (() => {
     localStorage.removeItem(storageKey);
   }
 
-  return {summary, selectQuestion, record, reset};
+  return {
+    summary, selectQuestion, record, reset,
+    mistakes: (script: ScriptChoice) => summarizeMistakes(analysis, script)
+  };
 })();

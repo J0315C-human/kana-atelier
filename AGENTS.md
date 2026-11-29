@@ -24,6 +24,7 @@ Kana Atelier is a focused, client-side kana-recall trainer. It should stay fast,
 - `scripts/progress.ts` owns adaptive selection, attempt recording, combined and per-script summaries, response times, and progress persistence.
 - `scripts/settings.ts` owns quiz mode, answer speed, font selection and preloading, and settings persistence.
 - `scripts/stats-view.ts` renders progress, missed answers, and sortable per-symbol stats.
+- `scripts/mistake-analysis.ts` tracks repeated answers and possible kana mix-ups by script. Its versioned counters live in the progress record and are rebuilt from saved responses when the cache is missing or invalid.
 - `app.ts` connects these pieces to the quiz controls. The browser loads `dist/app.js` as an ES module from `index.html`. Shared quiz types live in `scripts/quiz-types.ts`, and saved progress types and readers live in `scripts/progress-data.ts`.
 - `index.html` provides the semantic page structure and controls. Keep labels, focus targets, and live feedback accessible when changing the interface.
 - `styles/base.css` defines the shared visual system and page layout. Keep mobile behavior usable when editing section styles.
