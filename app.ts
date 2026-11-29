@@ -182,7 +182,11 @@ interface PendingAction {
     feedback.className = 'feedback correct';
     answerInput.disabled = true;
     statsView.render(progress.summary(script), script);
-    scheduleQuiz(nextQuestion, 650);
+    const speed = settings.answerSpeed;
+    const advanceDelay = current.mode === 'character'
+      ? speed * (speed >= 2 ? 500 : 650)
+      : 650;
+    scheduleQuiz(nextQuestion, advanceDelay);
   }
 
   function showIncorrect(timeToAnswer = lastInputDuration) {
