@@ -45,20 +45,26 @@ export const statsView = (() => {
         : (result.total ? Math.round(result.correct / result.total * 100) : null);
       const level = value === null ? 'new' : value >= 90 ? 'strong' : value >= 50 ? 'learning' : 'needs-work';
       counts[level]++;
-      return {item, index, value, averageMs, level};
+      const hasMisses = metric === 'speed' && result.total > result.correct;
+      return {item, index, value, averageMs, level, hasMisses};
     });
 
     symbols.sort((a, b) => {
-      if (a.value === null) return b.value === null ? a.index - b.index : 1;
+      if (a.value === null) {
+        if (b.value !== null) return 1;
+        if (a.hasMisses !== b.hasMisses) return a.hasMisses ? -1 : 1;
+        return a.index - b.index;
+      }
       if (b.value === null) return -1;
       const difference = settings.sortOrder === 'best' ? b.value - a.value : a.value - b.value;
       return difference || a.index - b.index;
     });
 
-    $('symbolStats').innerHTML = symbols.map(({item, value, averageMs, level}) => {
+    $('symbolStats').innerHTML = symbols.map(({item, value, averageMs, level, hasMisses}) => {
       const kana = script === 'katakana' ? kanaCatalog.toKatakana(item.kana) : item.kana;
+      const emptyLabel = hasMisses ? 'no correct answers' : 'no data';
       const bar = value === null
-        ? '<span class="symbol-bar new">no data</span>'
+        ? `<span class="symbol-bar new">${emptyLabel}</span>`
         : `<span class="symbol-bar ${level}"><i style="width:${value.toFixed(1)}%"></i></span>`;
       const display = metric === 'speed'
         ? (averageMs === null ? '' : formatTime(averageMs))

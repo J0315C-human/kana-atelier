@@ -44,8 +44,19 @@ export const progress = (() => {
 
   function weight(symbol: KanaSymbol) {
     const stats = state.stats[symbol.kana];
-    const accuracy = stats && stats.total ? stats.correct / stats.total : 0;
+    if (!stats?.total) return 1000000; // prioritize unseen characters
+    const accuracy = stats.correct / stats.total;
     return Math.max(1, Math.round(1 + (1 - accuracy) * 5));
+  }
+
+  function drawWeighted<T>(items: readonly T[], getWeight: (item: T) => number): T | null {
+    const weights = items.map(getWeight);
+    let draw = Math.random() * weights.reduce((sum, value) => sum + value, 0);
+    for (let index = 0; index < items.length; index++) {
+      draw -= weights[index];
+      if (draw < 0) return items[index];
+    }
+    return items[items.length - 1] ?? null;
   }
 
   function selectQuestion(
@@ -61,21 +72,14 @@ export const progress = (() => {
       )).filter(words => words.length);
       if (!pools.length) return null;
       const words = pools.length === 1 ? pools[0] : pools[Math.floor(Math.random() * pools.length)];
-      const weights = words.map(({units}) =>
+      return drawWeighted(words, ({units}) =>
         units.reduce((sum, unit) => sum + weight(unit.symbol), 0) / units.length
       );
-      let draw = Math.random() * weights.reduce((sum, value) => sum + value, 0);
-      for (let index = 0; index < words.length; index++) {
-        draw -= weights[index];
-        if (draw < 0) return words[index];
-      }
-      return words[words.length - 1];
     }
 
     const eligible = kanaCatalog.items.filter(item => categories.includes(item.category));
-    if (!eligible.length) return null;
-    const weighted = eligible.flatMap(item => Array<KanaSymbol>(weight(item)).fill(item));
-    const item = weighted[Math.floor(Math.random() * weighted.length)];
+    const item = drawWeighted(eligible, weight);
+    if (!item) return null;
     const script = scripts.length === 1 ? scripts[0] : scripts[Math.floor(Math.random() * scripts.length)];
     const prompt = script === 'katakana' ? kanaCatalog.toKatakana(item.kana) : item.kana;
     return {...item, prompt, script, mode: 'character', units: [{symbol: item}]};
