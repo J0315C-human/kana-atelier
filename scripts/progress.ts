@@ -126,8 +126,11 @@ export const progress = (() => {
   }
 
   function record(question: Question, correct: boolean, answer: string, timeToAnswer: number) {
+    const wordMistake = !correct && question.mode === 'word'
+      ? wordQuiz.analyzeMistake(question.units, answer)
+      : null;
     const scores = correct ? question.units.map(() => true)
-      : question.mode === 'word' ? wordQuiz.scoreMistake(question.units, answer) : [false];
+      : wordMistake?.scores ?? [false];
     recordIn(state, question, correct, answer, scores);
     recordIn(state.byScript[question.script], question, correct, answer, scores);
     const response: QuizResponse = {
@@ -136,7 +139,7 @@ export const progress = (() => {
       symbols: question.units.map(({symbol}) => symbol.kana)
     };
     state.responses.push(response);
-    recordForAnalysis(analysis, response);
+    recordForAnalysis(analysis, response, wordMistake?.mistakes);
     addSpeed(speed.both, response);
     addSpeed(speed[question.script], response);
     localStorage.setItem(storageKey, JSON.stringify(state));

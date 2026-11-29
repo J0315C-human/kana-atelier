@@ -1,16 +1,15 @@
 import {kanaCatalog} from './kana.js';
 import type {QuizResponse} from './progress-data.js';
-import {isQuizMode} from './quiz-types.js';
-import type {QuizMode, Script, ScriptChoice} from './quiz-types.js';
+import type {Script, ScriptChoice, WordQuestion} from './quiz-types.js';
 import {isRecord} from './storage.js';
 import {wordQuiz} from './words.js';
+import type {WordUnitMistake} from './words.js';
 
-const version = 1;
+const version = 3;
 const resultLimit = 5;
 
 interface CommonMistake {
-  mode: QuizMode;
-  prompt: string;
+  kana: string;
   answer: string;
   count: number;
 }
@@ -34,6 +33,13 @@ interface SavedAnalysis {
 }
 
 const symbols = new Map(kanaCatalog.items.map(symbol => [symbol.kana, symbol]));
+const wordsByScript: Partial<Record<Script, Map<string, WordQuestion>>> = {};
+
+function findWord(prompt: string, script: Script) {
+  const words = wordsByScript[script] ??= new Map(wordQuiz.pool(script).map(word => [word.prompt, word]));
+  return words.get(prompt);
+}
+
 const kanaByReading = new Map<string, string | null>();
 for (const symbol of kanaCatalog.items) {
   for (const reading of kanaCatalog.acceptedAnswers(symbol)) {
@@ -50,9 +56,9 @@ function isCount(value: unknown): value is number {
 function isCounters(value: unknown): value is Counters {
   return isRecord(value) && isRecord(value.mistakes) && isRecord(value.mixUps) &&
     Object.entries(value.mistakes).every(([key, item]) =>
-      isRecord(item) && isQuizMode(item.mode) && typeof item.prompt === 'string' &&
+      isRecord(item) && typeof item.kana === 'string' && symbols.has(item.kana) &&
       typeof item.answer === 'string' && isCount(item.count) && item.count > 0 &&
-      key === JSON.stringify([item.mode, item.prompt, item.answer])
+      key === JSON.stringify([item.kana, item.answer])
     ) &&
     Object.entries(value.mixUps).every(([key, item]) =>
       isRecord(item) && typeof item.first === 'string' && typeof item.second === 'string' &&
@@ -67,23 +73,34 @@ function isSavedAnalysis(value: unknown, responseCount: number): value is SavedA
     isRecord(value.byScript) && isCounters(value.byScript.hiragana) && isCounters(value.byScript.katakana);
 }
 
-function addMistake(counters: Counters, response: QuizResponse) {
-  const {mode, prompt} = response;
-  const answer = response.answer.trim().toLowerCase();
-  const mistakeKey = JSON.stringify([mode, prompt, answer]);
-  const mistake = counters.mistakes[mistakeKey] ??= {mode, prompt, answer, count: 0};
+function addKanaMistake(counters: Counters, kana: string, answer: string) {
+  if (!symbols.has(kana)) return;
+  const mistakeKey = JSON.stringify([kana, answer]);
+  const mistake = counters.mistakes[mistakeKey] ??= {kana, answer, count: 0};
   mistake.count++;
 
-  if (mode !== 'character') return;
-  const expected = response.symbols[0];
   const guessed = kanaByReading.get(answer);
-  if (!symbols.has(expected) || !guessed || expected === guessed) return;
-
-  const [first, second] = expected < guessed ? [expected, guessed] : [guessed, expected];
+  if (!guessed || kana === guessed) return;
+  const [first, second] = kana < guessed ? [kana, guessed] : [guessed, kana];
   const pairKey = JSON.stringify([first, second]);
   const pair = counters.mixUps[pairKey] ??= {first, second, forward: 0, reverse: 0};
-  if (expected === first) pair.forward++;
+  if (kana === first) pair.forward++;
   else pair.reverse++;
+}
+
+function addMistake(counters: Counters, response: QuizResponse, unitMistakes?: readonly WordUnitMistake[]) {
+  const answer = response.answer.trim().toLowerCase();
+  if (response.mode === 'character') {
+    addKanaMistake(counters, response.symbols[0], answer);
+    return;
+  }
+
+  if (!unitMistakes) {
+    const word = findWord(response.prompt, response.script);
+    if (!word) return;
+    unitMistakes = wordQuiz.analyzeMistake(word.units, answer).mistakes;
+  }
+  for (const mistake of unitMistakes) addKanaMistake(counters, mistake.kana, mistake.answer);
 }
 
 export function loadMistakeAnalysis(saved: unknown, responses: readonly QuizResponse[]) {
@@ -103,17 +120,13 @@ export function loadMistakeAnalysis(saved: unknown, responses: readonly QuizResp
   return analysis;
 }
 
-export function recordForAnalysis(analysis: SavedAnalysis, response: QuizResponse) {
+export function recordForAnalysis(
+  analysis: SavedAnalysis,
+  response: QuizResponse,
+  unitMistakes?: readonly WordUnitMistake[]
+) {
   analysis.responseCount++;
-  if (!response.correct) addMistake(analysis.byScript[response.script], response);
-}
-
-function expectedReading(mistake: CommonMistake, script: Script) {
-  if (mistake.mode === 'word') {
-    return wordQuiz.pool(script).find(word => word.prompt === mistake.prompt)?.romaji;
-  }
-  const kana = mistake.prompt.replace(/[ァ-ヶ]/g, glyph => String.fromCharCode(glyph.charCodeAt(0) - 0x60));
-  return symbols.get(kana)?.romaji;
+  if (!response.correct) addMistake(analysis.byScript[response.script], response, unitMistakes);
 }
 
 export function summarizeMistakes(analysis: SavedAnalysis, scriptChoice: ScriptChoice) {
@@ -133,7 +146,11 @@ export function summarizeMistakes(analysis: SavedAnalysis, scriptChoice: ScriptC
 
   return {
     commonMistakes: mistakes.sort((a, b) => b.count - a.count).slice(0, resultLimit)
-      .map(mistake => ({...mistake, expected: expectedReading(mistake, mistake.script)})),
+      .map(({kana, answer, script}) => ({
+        prompt: script === 'katakana' ? kanaCatalog.toKatakana(kana) : kana,
+        answer,
+        expected: symbols.get(kana)?.romaji
+      })),
     mixUps: pairs.sort((a, b) => b.count - a.count).slice(0, resultLimit).map(pair => ({
       ...pair,
       firstReading: symbols.get(pair.first)?.romaji ?? '',

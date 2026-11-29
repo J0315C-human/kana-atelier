@@ -7,6 +7,11 @@ interface AlignmentParent {
   correct: boolean;
 }
 
+export interface WordUnitMistake {
+  kana: string;
+  answer: string;
+}
+
 export const wordQuiz = (() => {
   // Context-dependent marks appear in symbol stats after they are practiced.
   const extraSymbols = [
@@ -90,10 +95,12 @@ export const wordQuiz = (() => {
     return previous;
   }
 
-  function scoreMistake(units: readonly WordUnit[], answer: string): UnitScore[] {
+  function analyzeMistake(units: readonly WordUnit[], answer: string) {
     const text = normalize(answer);
+    const scores: UnitScore[] = units.map(() => null);
+    const mistakes: WordUnitMistake[] = [];
     // An unrelated paste provides no reliable symbol-level evidence.
-    if (text.length > 128) return units.map(() => null);
+    if (text.length > 128) return {scores, mistakes};
     let costs = [0];
     const layers: AlignmentParent[][][] = [];
     for (const {readings} of units) {
@@ -117,7 +124,6 @@ export const wordQuiz = (() => {
 
     // Follow all equally good alignments. Only score occurrences they agree on.
     let ends = new Set([text.length]);
-    const result: UnitScore[] = [];
     for (let i = layers.length - 1; i >= 0; i--) {
       const starts = new Set<number>();
       const outcomes = new Set<boolean>();
@@ -127,10 +133,22 @@ export const wordQuiz = (() => {
           outcomes.add(correct);
         }
       }
-      result[i] = outcomes.size === 1 ? (outcomes.values().next().value ?? null) : null;
+      const score = outcomes.size === 1 ? (outcomes.values().next().value ?? null) : null;
+      scores[i] = score;
+      // A substitution needs fixed boundaries and a context-independent reading.
+      if (score === false && starts.size === 1 && ends.size === 1) {
+        const start = starts.values().next().value ?? 0;
+        const end = ends.values().next().value ?? start;
+        const {symbol, readings} = units[i];
+        const canonical = kanaCatalog.acceptedAnswers(symbol);
+        if (end > start && readings.length === canonical.length &&
+            readings.every((reading, index) => reading === canonical[index])) {
+          mistakes.push({kana: symbol.kana, answer: text.slice(start, end)});
+        }
+      }
       ends = starts;
     }
-    return result;
+    return {scores, mistakes};
   }
 
   function acceptedAnswers({units}: WordQuestion) {
@@ -139,5 +157,5 @@ export const wordQuiz = (() => {
     return [...new Set(answers)];
   }
 
-  return {pool, question, accepts, acceptedAnswers, scoreMistake, extraSymbols};
+  return {pool, question, accepts, acceptedAnswers, analyzeMistake, extraSymbols};
 })();
