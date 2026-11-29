@@ -1,6 +1,24 @@
-const settings = (() => {
+import {byId as $, findElement} from './dom.js';
+import {kanaCatalog} from './kana.js';
+import {isKanaCategory} from './quiz-types.js';
+import type {KanaCategory, QuizMode} from './quiz-types.js';
+import {isRecord, readStoredJson} from './storage.js';
+import {wordQuiz} from './words.js';
+
+export type Metric = 'accuracy' | 'speed';
+type SortOrder = 'best' | 'worst';
+
+interface SavedSettings {
+  mode: QuizMode;
+  categories: KanaCategory[];
+  answerSpeed: string;
+  font: string;
+  metric: Metric;
+  sortOrder: SortOrder;
+}
+
+export const settings = (() => {
   const storageKey = 'kana-atelier-settings-v2';
-  const $ = id => document.getElementById(id);
   const fontOptions = [
     ['Shippori Mincho', "'Shippori Mincho',serif"],
     ['Noto Serif JP', "'Noto Serif JP',serif"],
@@ -8,8 +26,10 @@ const settings = (() => {
     ['Noto Sans JP', "'Noto Sans JP',sans-serif"],
     ['Zen Maru Gothic', "'Zen Maru Gothic',sans-serif"],
     ['Random', null]
-  ];
-  const kanaCharacters = [...new Set([...kanaCatalog.items, ...wordQuiz.extraSymbols].map(({kana}) => kana + kanaCatalog.toKatakana(kana)).join(''))].join('');
+  ] as const;
+  const fontSample = [...kanaCatalog.items, ...wordQuiz.extraSymbols]
+    .map(({kana}) => kana + kanaCatalog.toKatakana(kana)).join('');
+  const kanaCharacters = [...new Set(fontSample)].join('');
 
   // Request the web font subsets used by both scripts before the user switches fonts.
   const preloadedFonts = fontOptions.slice(0, -1).map(([name]) =>
@@ -17,33 +37,37 @@ const settings = (() => {
   );
   let fontRequest = 0;
 
-  const dialog = $('settings-dialog');
-  const speedControl = $('answer-speed');
-  const modeControl = $('quiz-mode');
+  const dialog = $('settings-dialog', HTMLDialogElement);
+  const speedControl = $('answer-speed', HTMLSelectElement);
+  const modeControl = $('quiz-mode', HTMLSelectElement);
   const categoryControls = [...$('kana-categories').querySelectorAll('input')];
   const fontButton = $('fontSwitch');
-  const fontLabel = fontButton.querySelector('span');
-  const header = document.querySelector('.topbar');
-  const actions = document.querySelector('.header-actions');
-  const brandText = document.querySelector('.brand-copy');
-  const savedSettings = readSettings();
-  let metric = savedSettings.metric === 'speed' ? 'speed' : 'accuracy';
-  let sortOrder = savedSettings.sortOrder === 'worst' ? 'worst' : 'best';
+  const fontLabel = findElement('span', fontButton);
+  const header = findElement('.topbar');
+  const actions = findElement('.header-actions');
+  const brandText = findElement('.brand-copy');
+  const stored = readStoredJson(storageKey);
+  const savedSettings = isRecord(stored) ? stored : {};
+  let metric: Metric = savedSettings.metric === 'speed' ? 'speed' : 'accuracy';
+  let sortOrder: SortOrder = savedSettings.sortOrder === 'worst' ? 'worst' : 'best';
   modeControl.value = savedSettings.mode === 'word' ? 'word' : 'character';
   speedControl.disabled = modeControl.value === 'word';
   let fontIndex = Math.max(0, fontOptions.findIndex(([name]) => name === savedSettings.font));
-  if (Array.from(speedControl.options).some(option => option.value === savedSettings.answerSpeed)) {
-    speedControl.value = savedSettings.answerSpeed;
+  const savedSpeed = savedSettings.answerSpeed;
+  if (typeof savedSpeed === 'string' && [...speedControl.options].some(option => option.value === savedSpeed)) {
+    speedControl.value = savedSpeed;
   }
-  if (Array.isArray(savedSettings.categories) &&
-      categoryControls.some(control => savedSettings.categories.includes(control.value))) {
+  const savedCategories = new Set<string>(
+    Array.isArray(savedSettings.categories) ? savedSettings.categories.filter(isKanaCategory) : []
+  );
+  if (categoryControls.some(control => savedCategories.has(control.value))) {
     for (const control of categoryControls) {
-      control.checked = savedSettings.categories.includes(control.value);
+      control.checked = savedCategories.has(control.value);
     }
   }
 
   function selectedCategories() {
-    return categoryControls.filter(control => control.checked).map(control => control.value);
+    return categoryControls.filter(control => control.checked).map(control => control.value).filter(isKanaCategory);
   }
 
   function updateCategoryControls() {
@@ -53,23 +77,20 @@ const settings = (() => {
     }
   }
 
-  function readSettings() {
-    try {
-      return JSON.parse(localStorage.getItem(storageKey)) || {};
-    } catch (error) {
-      return {};
-    }
+  function selectedMode(): QuizMode {
+    return modeControl.value === 'word' ? 'word' : 'character';
   }
 
   function saveSettings() {
-    localStorage.setItem(storageKey, JSON.stringify({
-      mode: modeControl.value,
+    const data: SavedSettings = {
+      mode: selectedMode(),
       categories: selectedCategories(),
       answerSpeed: speedControl.value,
       font: fontOptions[fontIndex][0],
       metric,
       sortOrder
-    }));
+    };
+    localStorage.setItem(storageKey, JSON.stringify(data));
   }
 
   function fitFontLabel() {
@@ -95,6 +116,7 @@ const settings = (() => {
     if (request !== fontRequest) return;
 
     const font = fontOptions[index][1];
+    if (font === null) return;
     if (isRandom) {
       $('kana').style.fontFamily = font;
       return;
@@ -135,16 +157,16 @@ const settings = (() => {
 
   return {
     dialog,
-    get mode() { return modeControl.value; },
+    get mode() { return selectedMode(); },
     get categories() { return selectedCategories(); },
     get answerSpeed() { return Number(speedControl.value); },
     get metric() { return metric; },
     get sortOrder() { return sortOrder; },
-    setMetric(value) {
+    setMetric(value: Metric) {
       metric = value;
       saveSettings();
     },
-    setSortOrder(value) {
+    setSortOrder(value: SortOrder) {
       sortOrder = value;
       saveSettings();
     },

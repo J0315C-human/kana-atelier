@@ -1,3 +1,5 @@
+import type {Script} from '../scripts/quiz-types.js';
+
 // Word lists adapted from wordfreq by Robyn Speer and contributors, CC BY-SA 4.0.
 // Source and attribution: https://github.com/rspeer/wordfreq/blob/master/README.md
 // Source SHA-256: e6ab743b939c1802fc03791f1d58dee2861e822ceecdcdee3f0e05b863ef26d8
@@ -5,7 +7,7 @@
 // Data: wordfreq/data/large_ja.msgpack.gz. License: https://creativecommons.org/licenses/by-sa/4.0/
 // First 1,000 distinct multi-kana forms per script in frequency order, excluding
 // standalone marks and forms without a supported contextual reading.
-const wordLists = {
+export const wordLists: Record<Script, readonly string[]> = {
   hiragana: `
     ない から です する ます こと いる てる ある いい まし この
     そう たら けど これ よう じゃ その たい だけ まで なる なら

@@ -5,8 +5,12 @@
   "description": "Adaptive Hiragana and Katakana reading practice",
   "scripts": {
     "start": "npm run start:local",
-    "start:local": "python3 -m http.server 4173",
-    "dev": "python3 -m http.server 4173",
-    "check": "for file in app.js scripts/*.js data/*.js; do node --check \"$file\" || exit 1; done"
+    "start:local": "npm run build && python3 -m http.server 4173",
+    "dev": "npm run start:local",
+    "check": "tsc --noEmit",
+    "build": "tsc"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3"
   }
 }

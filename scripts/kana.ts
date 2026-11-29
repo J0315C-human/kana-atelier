@@ -1,5 +1,8 @@
-const kanaCatalog = (() => {
-  const groups = {
+import {kanaCategories} from './quiz-types.js';
+import type {KanaCategory, KanaSymbol} from './quiz-types.js';
+
+export const kanaCatalog = (() => {
+  const groups: Record<KanaCategory, [kana: string, romaji: string][]> = {
     gojuon: [
       ['あ', 'a'],
       ['い', 'i'],
@@ -143,11 +146,11 @@ const kanaCatalog = (() => {
       ['ゔゅ', 'vyu']
     ]
   };
-  const toKatakana = text => text.replace(/[ぁ-ゖ]/g, kana =>
+  const toKatakana = (text: string) => text.replace(/[ぁ-ゖ]/g, kana =>
     String.fromCharCode(kana.charCodeAt(0) + 0x60)
   );
 
-  const aliases = {
+  const aliases: Partial<Record<string, readonly string[]>> = {
     'し': ['shi', 'si'], 'ち': ['chi', 'ti'], 'つ': ['tsu', 'tu'], 'ふ': ['fu', 'hu'],
     'じ': ['ji', 'zi'], 'ぢ': ['ji', 'di', 'zi'], 'づ': ['zu', 'du'], 'を': ['wo', 'o'],
     'ん': ['n', 'nn'], 'しゃ': ['sha', 'sya'], 'しゅ': ['shu', 'syu'], 'しょ': ['sho', 'syo'],
@@ -156,9 +159,9 @@ const kanaCatalog = (() => {
     'ぢゃ': ['dja', 'dya', 'ja'], 'ぢゅ': ['dju', 'dyu', 'ju'], 'ぢょ': ['djo', 'dyo', 'jo']
   };
 
-  const acceptedAnswers = item => aliases[item.kana] || [item.romaji];
-  const items = Object.entries(groups).flatMap(([category, entries]) =>
-    entries.map(([kana, romaji]) => ({kana, romaji, category}))
+  const acceptedAnswers = (item: KanaSymbol) => aliases[item.kana] || [item.romaji];
+  const items = kanaCategories.flatMap(category =>
+    groups[category].map(([kana, romaji]) => ({kana, romaji, category}))
   );
 
   return {items, toKatakana, acceptedAnswers};

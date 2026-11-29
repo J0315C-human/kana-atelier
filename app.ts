@@ -1,27 +1,46 @@
+import {byId as $, findElement} from './scripts/dom.js';
+import {kanaCatalog} from './scripts/kana.js';
+import {progress} from './scripts/progress.js';
+import {isScript} from './scripts/quiz-types.js';
+import type {Question, ScriptChoice} from './scripts/quiz-types.js';
+import {settings} from './scripts/settings.js';
+import {statsView} from './scripts/stats-view.js';
+import {wordQuiz} from './scripts/words.js';
+
+type QuizState =
+  | {status: 'unavailable'}
+  | {status: 'answering'; question: Question}
+  | {status: 'correct'}
+  | {status: 'incorrect'};
+
+interface PendingAction {
+  callback: () => void;
+  remaining: number;
+  startedAt: number | null;
+}
+
 (() => {
-  const $ = id => document.getElementById(id);
-  const answerInput = $('answer');
+  const answerInput = $('answer', HTMLInputElement);
   const feedback = $('feedback');
-  const nextButton = $('next');
-  const quizCard = document.querySelector('.quiz-card');
+  const nextButton = $('next', HTMLButtonElement);
+  const quizCard = findElement('.quiz-card');
   const quizContent = $('quiz-content');
   const pauseScreen = $('pause-screen');
   const pauseButton = $('pause-button');
   const resumeButton = $('resume-button');
-  const scriptButtons = document.querySelectorAll('[data-script]');
+  const scriptButtons = document.querySelectorAll<HTMLButtonElement>('button[data-script]');
 
-  let script = 'both';
-  let current;
-  let locked = false;
-  let quizTimer;
-  let pendingAction = null;
+  let script: ScriptChoice = 'both';
+  let quiz: QuizState = {status: 'unavailable'};
+  let quizTimer: number | undefined;
+  let pendingAction: PendingAction | null = null;
   let questionSettingsChanged = false;
   let manualPaused = true;
   let hasStarted = false;
   let inputVisible = false;
-  let questionStartedAt;
+  let questionStartedAt = 0;
   let pausedMs = 0;
-  let pauseStartedAt = null;
+  let pauseStartedAt: number | null = null;
   let lastInputDuration = 0;
 
   function isTimingPaused() {
@@ -45,15 +64,15 @@
   function resumeQuizTimer() {
     if (!pendingAction || pendingAction.startedAt !== null || isTimingPaused()) return;
     pendingAction.startedAt = performance.now();
-    quizTimer = setTimeout(() => {
-      const {callback} = pendingAction;
+    const {callback, remaining} = pendingAction;
+    quizTimer = window.setTimeout(() => {
       pendingAction = null;
       quizTimer = undefined;
       callback();
-    }, pendingAction.remaining);
+    }, remaining);
   }
 
-  function scheduleQuiz(callback, delay) {
+  function scheduleQuiz(callback: () => void, delay: number) {
     clearQuizTimer();
     pendingAction = {callback, remaining: delay, startedAt: null};
     resumeQuizTimer();
@@ -71,7 +90,7 @@
       pauseStartedAt = null;
     }
     resumeQuizTimer();
-    if (!pendingAction && !locked && current.mode === 'character' && answerInput.value.trim()) checkAnswer();
+    if (!pendingAction && quiz.status === 'answering' && quiz.question.mode === 'character' && answerInput.value.trim()) checkAnswer();
   }
 
   function updateInputVisibility() {
@@ -82,14 +101,14 @@
     syncTimingPause();
   }
 
-  function setManualPause(paused) {
+  function setManualPause(paused: boolean) {
     manualPaused = paused;
     if (paused) syncTimingPause();
     else hasStarted = true;
 
     quizCard.classList.toggle('is-paused', paused);
     quizContent.inert = paused;
-    quizContent.setAttribute('aria-hidden', paused);
+    quizContent.setAttribute('aria-hidden', String(paused));
     pauseScreen.hidden = !paused;
     $('pause-message').textContent = hasStarted ? 'Practice paused.' : 'Ready to practice?';
     resumeButton.textContent = hasStarted ? 'Unpause' : 'Begin';
@@ -110,8 +129,8 @@
 
   function nextQuestion() {
     clearQuizTimer();
-    current = progress.selectQuestion(settings.mode, script, settings.categories);
-    locked = !current;
+    const current = progress.selectQuestion(settings.mode, script, settings.categories);
+    quiz = current ? {status: 'answering', question: current} : {status: 'unavailable'};
     const isWord = settings.mode === 'word';
     $('answer-hint').hidden = isWord;
     $('kana').classList.toggle('word-prompt', isWord);
@@ -120,7 +139,7 @@
     let questionLabel = 'Word';
     if (current) {
       const scriptLabel = current.script === 'hiragana' ? 'Hiragana' : 'Katakana';
-      const category = isWord ? 'word' : current.category;
+      const category = current.mode === 'word' ? 'word' : current.category;
       questionLabel = `${scriptLabel} - ${category[0].toUpperCase()}${category.slice(1)}`;
     }
     $('category').textContent = questionLabel;
@@ -138,7 +157,8 @@
   }
 
   function checkAnswer() {
-    if (locked || isTimingPaused() || current.mode === 'word') return;
+    if (quiz.status !== 'answering' || isTimingPaused() || quiz.question.mode === 'word') return;
+    const current = quiz.question;
     clearQuizTimer();
 
     const answer = answerInput.value.trim().toLowerCase();
@@ -152,11 +172,11 @@
       return;
     }
 
-    showCorrect(answer, lastInputDuration);
+    showCorrect(current, answer, lastInputDuration);
   }
 
-  function showCorrect(answer, timeToAnswer) {
-    locked = true;
+  function showCorrect(current: Question, answer: string, timeToAnswer: number) {
+    quiz = {status: 'correct'};
     progress.record(current, true, answer, timeToAnswer);
     feedback.textContent = 'Correct — nice recall.';
     feedback.className = 'feedback correct';
@@ -167,9 +187,10 @@
 
   function showIncorrect(timeToAnswer = lastInputDuration) {
     const answer = answerInput.value.trim().toLowerCase();
-    if (locked || !answer) return;
+    if (quiz.status !== 'answering' || !answer) return;
 
-    locked = true;
+    const current = quiz.question;
+    quiz = {status: 'incorrect'};
     progress.record(current, false, answer, timeToAnswer);
     const readings = current.mode === 'word'
       ? wordQuiz.acceptedAnswers(current)
@@ -185,9 +206,11 @@
 
   scriptButtons.forEach(button => {
     button.onclick = () => {
+      const selected = button.dataset.script;
+      if (selected !== 'both' && !isScript(selected)) return;
       scriptButtons.forEach(choice => choice.classList.remove('active'));
       button.classList.add('active');
-      script = button.dataset.script;
+      script = selected;
       statsView.render(progress.summary(script), script);
       nextQuestion();
     };
@@ -210,7 +233,7 @@
       nextQuestion();
     } else {
       syncTimingPause();
-      if (!manualPaused && inputVisible && !locked) answerInput.focus();
+      if (!manualPaused && inputVisible && quiz.status === 'answering') answerInput.focus();
     }
   });
   $('reset-progress').onclick = () => {
@@ -225,7 +248,8 @@
   resumeButton.onclick = () => setManualPause(false);
 
   function submitAnswer() {
-    if (locked || isTimingPaused()) return;
+    if (quiz.status !== 'answering' || isTimingPaused()) return;
+    const current = quiz.question;
     const answer = answerInput.value.trim().toLowerCase();
     if (!answer) return;
     clearQuizTimer();
@@ -233,7 +257,7 @@
       ? wordQuiz.accepts(current.units, answer)
       : kanaCatalog.acceptedAnswers(current).includes(answer);
     const timeToAnswer = answerDuration();
-    if (accepted) showCorrect(answer, timeToAnswer);
+    if (accepted) showCorrect(current, answer, timeToAnswer);
     else showIncorrect(timeToAnswer);
   }
 
@@ -250,13 +274,13 @@
   document.addEventListener('keydown', event => {
     if (event.key !== 'Enter' || isTimingPaused() || event.isComposing) return;
     if (event.repeat) return;
-    if (!locked && event.target === answerInput) {
+    if (quiz.status === 'answering' && event.target === answerInput) {
       event.preventDefault();
       submitAnswer();
       return;
     }
-    if (nextButton.hidden) return;
-    if (document.activeElement.matches('button, a')) return;
+    if (quiz.status !== 'incorrect') return;
+    if (document.activeElement?.matches('button, a')) return;
 
     event.preventDefault();
     nextQuestion();

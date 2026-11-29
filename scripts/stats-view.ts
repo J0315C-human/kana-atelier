@@ -1,9 +1,16 @@
-const statsView = (() => {
-  const $ = id => document.getElementById(id);
-  const speedScore = milliseconds => 100 / (1 + (milliseconds / 4000) ** 2);
-  const formatTime = milliseconds => `${(milliseconds / 1000).toFixed(1)}s`;
+import {byId as $, findElement} from './dom.js';
+import {kanaCatalog} from './kana.js';
+import type {Mistake, PracticeSummary, SpeedSummary, Summary} from './progress-data.js';
+import type {ScriptChoice} from './quiz-types.js';
+import {settings} from './settings.js';
+import type {Metric} from './settings.js';
+import {wordQuiz} from './words.js';
 
-  function renderHistory(history) {
+export const statsView = (() => {
+  const speedScore = (milliseconds: number) => 100 / (1 + (milliseconds / 4000) ** 2);
+  const formatTime = (milliseconds: number) => `${(milliseconds / 1000).toFixed(1)}s`;
+
+  function renderHistory(history: readonly Mistake[]) {
     const list = $('history');
     list.replaceChildren();
     if (!history.length) {
@@ -16,17 +23,17 @@ const statsView = (() => {
       row.innerHTML = '<span class="history-symbol"></span><span class="history-answers">' +
         '<span class="history-answer"></span> <span class="history-expected"></span></span>' +
         '<span class="history-time"></span>';
-      row.querySelector('.history-symbol').textContent = entry.script === 'katakana'
+      findElement('.history-symbol', row).textContent = entry.script === 'katakana'
         ? kanaCatalog.toKatakana(entry.kana) : entry.kana;
-      row.querySelector('.history-answer').textContent = entry.answer;
-      row.querySelector('.history-expected').textContent = '(' + entry.expected + ')';
-      row.querySelector('.history-time').textContent = new Date(entry.time)
+      findElement('.history-answer', row).textContent = entry.answer;
+      findElement('.history-expected', row).textContent = '(' + entry.expected + ')';
+      findElement('.history-time', row).textContent = new Date(entry.time)
         .toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'});
       list.append(row);
     }
   }
 
-  function renderSymbols(stats, speed, script, metric) {
+  function renderSymbols(stats: Summary['stats'], speed: SpeedSummary, script: ScriptChoice, metric: Metric) {
     const counts = {strong: 0, learning: 0, 'needs-work': 0, new: 0};
     const practicedExtras = wordQuiz.extraSymbols.filter(symbol => stats[symbol.kana]);
     const symbols = [...kanaCatalog.items, ...practicedExtras].map((item, index) => {
@@ -53,7 +60,9 @@ const statsView = (() => {
       const bar = value === null
         ? '<span class="symbol-bar new">no data</span>'
         : `<span class="symbol-bar ${level}"><i style="width:${value.toFixed(1)}%"></i></span>`;
-      const display = value === null ? '' : metric === 'speed' ? formatTime(averageMs) : `${value}%`;
+      const display = metric === 'speed'
+        ? (averageMs === null ? '' : formatTime(averageMs))
+        : (value === null ? '' : `${value}%`);
       return `<div class="symbol-row"><span class="symbol-kana">${kana}</span>` +
         `<span class="symbol-romaji">${item.romaji}</span>` +
         bar +
@@ -62,15 +71,15 @@ const statsView = (() => {
 
     const breakdown = $('symbolBreakdown');
     Object.entries(counts).forEach(([level, count]) => {
-      const segment = breakdown.querySelector(`.${level}`);
+      const segment = findElement(`.${level}`, breakdown);
       segment.hidden = count === 0;
-      segment.style.flexGrow = count;
+      segment.style.flexGrow = String(count);
     });
 
-    $('strongCount').textContent = counts.strong;
-    $('learningCount').textContent = counts.learning;
-    $('needsWorkCount').textContent = counts['needs-work'];
-    $('newCount').textContent = counts.new;
+    $('strongCount').textContent = String(counts.strong);
+    $('learningCount').textContent = String(counts.learning);
+    $('needsWorkCount').textContent = String(counts['needs-work']);
+    $('newCount').textContent = String(counts.new);
     const labels = metric === 'speed'
       ? {strong: 'Fast', learning: 'Steady', 'needs-work': 'Slow', new: 'No speed data'}
       : {strong: 'Strong recall', learning: 'Still learning', 'needs-work': 'Needs work', new: 'New'};
@@ -84,7 +93,7 @@ const statsView = (() => {
     );
   }
 
-  function updateSortControl(metric) {
+  function updateSortControl(metric: Metric) {
     const current = metric === 'speed'
       ? (settings.sortOrder === 'best' ? 'Fastest first' : 'Slowest first')
       : (settings.sortOrder === 'best' ? 'Best first' : 'Worst first');
@@ -95,7 +104,7 @@ const statsView = (() => {
     $('statsSort').setAttribute('aria-label', `Sort stats by symbol: ${current}; click to show ${next}`);
   }
 
-  function render(state, script) {
+  function render(state: PracticeSummary, script: ScriptChoice) {
     const {attempts, correct, streak, best, history, stats, speed} = state;
     const metric = settings.metric;
     const accuracy = attempts ? Math.round(correct / attempts * 100) : 0;
@@ -107,20 +116,20 @@ const statsView = (() => {
       ? 'Show accuracy; currently showing speed' : 'Show speed; currently showing accuracy');
     $('summaryMetricLabel').textContent = metric === 'speed' ? 'Average time per symbol' : 'Overall accuracy';
     $('symbolMetricLabel').textContent = metric.toUpperCase();
-    $('streak').textContent = streak;
-    $('best').textContent = best;
-    $('attemptsCount').textContent = attempts;
+    $('streak').textContent = String(streak);
+    $('best').textContent = String(best);
+    $('attemptsCount').textContent = String(attempts);
     renderHistory(history);
     renderSymbols(stats, speed, script, metric);
     updateSortControl(metric);
   }
 
-  function toggleSort(state, script) {
+  function toggleSort(state: PracticeSummary, script: ScriptChoice) {
     settings.setSortOrder(settings.sortOrder === 'best' ? 'worst' : 'best');
     render(state, script);
   }
 
-  function toggleMetric(state, script) {
+  function toggleMetric(state: PracticeSummary, script: ScriptChoice) {
     settings.setMetric(settings.metric === 'accuracy' ? 'speed' : 'accuracy');
     render(state, script);
   }

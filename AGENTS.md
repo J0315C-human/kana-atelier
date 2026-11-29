@@ -4,10 +4,10 @@
 
 ## Project Structure & Module Organization
 
-This is a small, buildless browser application:
+This is a small, static browser application written in strict TypeScript:
 
 - `index.html` contains the page structure and accessible controls.
-- `app.js` coordinates quiz state, answer timing, and page controls.
+- `app.ts` coordinates quiz state, answer timing, and page controls.
 - `scripts/` contains the kana catalog, progress storage and adaptive selection, settings, and stats rendering.
 - `styles/` contains the shared theme and layout, header, settings dialog, quiz, and progress styles. Keep responsive rules with their section.
 - `package.json` defines local development and validation scripts.
@@ -18,13 +18,13 @@ There are currently no dedicated test or asset directories. Keep new functionali
 
 Kana Atelier is a focused, client-side kana-recall trainer. It should stay fast, private, dependency-light, and easy to understand: all quiz data and progress remain in the browser, and there is no server or account layer.
 
-- `scripts/kana.js` owns the canonical kana dataset, hiragana-to-katakana conversion, and accepted romaji aliases.
-- `data/words.js` contains the frequency-ranked hiragana and katakana word lists. The upstream data notice is in `data/wordfreq-NOTICE.md`.
-- `scripts/words.js` segments word prompts, matches romaji variants, and aligns mistakes to individual kana units.
-- `scripts/progress.js` owns adaptive selection, attempt recording, combined and per-script summaries, response times, and progress persistence.
-- `scripts/settings.js` owns quiz mode, answer speed, font selection and preloading, and settings persistence.
-- `scripts/stats-view.js` renders progress, missed answers, and sortable per-symbol stats.
-- `app.js` connects these pieces to the quiz controls. The scripts load in dependency order in `index.html`.
+- `scripts/kana.ts` owns the canonical kana dataset, hiragana-to-katakana conversion, and accepted romaji aliases.
+- `data/words.ts` contains the frequency-ranked hiragana and katakana word lists. The upstream data notice is in `data/wordfreq-NOTICE.md`.
+- `scripts/words.ts` segments word prompts, matches romaji variants, and aligns mistakes to individual kana units.
+- `scripts/progress.ts` owns adaptive selection, attempt recording, combined and per-script summaries, response times, and progress persistence.
+- `scripts/settings.ts` owns quiz mode, answer speed, font selection and preloading, and settings persistence.
+- `scripts/stats-view.ts` renders progress, missed answers, and sortable per-symbol stats.
+- `app.ts` connects these pieces to the quiz controls. The browser loads `dist/app.js` as an ES module from `index.html`. Shared quiz types live in `scripts/quiz-types.ts`, and saved progress types and readers live in `scripts/progress-data.ts`.
 - `index.html` provides the semantic page structure and controls. Keep labels, focus targets, and live feedback accessible when changing the interface.
 - `styles/base.css` defines the shared visual system and page layout. Keep mobile behavior usable when editing section styles.
 
@@ -40,16 +40,18 @@ When extending the app, favor small state transitions and explicit UI updates ov
 
 ## Build, Test, and Development Commands
 
-- `npm run start:local` starts Python’s static server at `http://localhost:4173`.
+- `npm ci` installs the TypeScript compiler. Use Node.js 18 or later and Python 3.
+- `npm run build` compiles the browser modules into `dist/`. Serve that directory alongside `index.html` and `styles/`.
+- `npm run start:local` builds the app and starts Python’s static server at `http://localhost:4173`.
 - `npm start` is an alias for `start:local`.
 - `npm run dev` starts the same local server for development.
-- `npm run check` runs `node --check` on the entry point and JavaScript files in `scripts/` and `data/`.
+- `npm run check` type-checks all TypeScript sources without emitting JavaScript.
 
-No bundler or dependency installation is required. After UI changes, open the local server in a browser and verify both Hiragana and Katakana modes, keyboard behavior, and persistence after reload.
+The application uses native browser modules and has no runtime dependencies. Rebuild after editing TypeScript while the static server is running. After UI changes, open the local server in a browser and verify both Hiragana and Katakana modes, keyboard behavior, and persistence after reload.
 
 ## Coding Style & Naming Conventions
 
-Use two-space indentation in HTML, CSS, and JavaScript. Prefer plain browser APIs and small, focused functions. Use `camelCase` for JavaScript variables/functions, kebab-case for CSS classes and IDs, and descriptive data attributes such as `data-script`. Keep user-facing text concise and accessible; preserve existing labels, focus behavior, and `aria-live` feedback.
+Use two-space indentation in HTML, CSS, and TypeScript. Prefer plain browser APIs and small, focused functions. Use `camelCase` for TypeScript variables/functions, kebab-case for CSS classes and IDs, and descriptive data attributes such as `data-script`. Keep user-facing text concise and accessible; preserve existing labels, focus behavior, and `aria-live` feedback.
 Keep code optimally human-readable, cleanly formatted, and clearly commented. Add empty lines between logical sections when it would improve readability.
 Use good coding guidelines, separation of concerns, "do one thing and do it well", functional style when possible.
 Less code is good, opt for simplicity and elegance.
@@ -62,11 +64,11 @@ There is no test framework currently. Run `npm run check` before committing. Man
 
 The browser issues below were reproduced in Chrome. The Word mode examples were verified against the bundled prompts and answer matcher.
 
-1. **Multiple tabs can lose or restore saved progress.** Open two tabs on the same origin before answering, submit one answer in each, then reload. Only one attempt is saved. If one tab uses Reset Progress, submitting an answer in the other tab can restore the cleared attempts. Each tab loads progress once and writes its entire in-memory snapshot on every answer. [Progress persistence](scripts/progress.js)
-2. **A full storage quota freezes the quiz.** In a disposable browser profile, fill the app origin’s `localStorage` to its quota, then submit an answer. The field stays editable, feedback stays blank, and the quiz stops accepting answers. `progress.record()` appends responses indefinitely and can throw `QuotaExceededError` after the question is locked, before the UI shows feedback or schedules the next question. [Quiz submission](app.js) · [Progress persistence](scripts/progress.js)
-3. **Character mode grades unfinished IME composition.** On the `あ` prompt, start composing `z` in the answer field and leave it uncommitted past the auto-check delay. The quiz records a mistake before composition ends. The Enter handler checks `isComposing`, while the input handler still triggers automatic grading. [Input handling](app.js)
-4. **Word mode rejects some macron readings.** Submit `kyō` for `きょう` or `kekkō` for `けっこう`. Both are marked wrong, while `kyou` and `kekkou` pass. `kōhī` passes for `コーヒー` because normalization expands `ō` to `oo`. That expansion misses long vowels spelled `ou`. [Word matching](scripts/words.js) · [Library of Congress romanization table, section 2.5](https://www.loc.gov/catdir/cpso/romanization/japanese.pdf)
-5. **Word mode gives the wrong reading for `それでは`.** Submit `soredewa` and the quiz marks it wrong, displaying `soredeha` as the expected answer. The contextual reading for the particle `は` is `wa`, which the app currently adds only for `こんにちは` and `こんばんは`. [Contextual word readings](scripts/words.js) · [Library of Congress romanization table, section 2.3.1](https://www.loc.gov/catdir/cpso/romanization/japanese.pdf)
+1. **Multiple tabs can lose or restore saved progress.** Open two tabs on the same origin before answering, submit one answer in each, then reload. Only one attempt is saved. If one tab uses Reset Progress, submitting an answer in the other tab can restore the cleared attempts. Each tab loads progress once and writes its entire in-memory snapshot on every answer. [Progress persistence](scripts/progress.ts)
+2. **A full storage quota freezes the quiz.** In a disposable browser profile, fill the app origin’s `localStorage` to its quota, then submit an answer. The field stays editable, feedback stays blank, and the quiz stops accepting answers. `progress.record()` appends responses indefinitely and can throw `QuotaExceededError` after the question is locked, before the UI shows feedback or schedules the next question. [Quiz submission](app.ts) · [Progress persistence](scripts/progress.ts)
+3. **Character mode grades unfinished IME composition.** On the `あ` prompt, start composing `z` in the answer field and leave it uncommitted past the auto-check delay. The quiz records a mistake before composition ends. The Enter handler checks `isComposing`, while the input handler still triggers automatic grading. [Input handling](app.ts)
+4. **Word mode rejects some macron readings.** Submit `kyō` for `きょう` or `kekkō` for `けっこう`. Both are marked wrong, while `kyou` and `kekkou` pass. `kōhī` passes for `コーヒー` because normalization expands `ō` to `oo`. That expansion misses long vowels spelled `ou`. [Word matching](scripts/words.ts) · [Library of Congress romanization table, section 2.5](https://www.loc.gov/catdir/cpso/romanization/japanese.pdf)
+5. **Word mode gives the wrong reading for `それでは`.** Submit `soredewa` and the quiz marks it wrong, displaying `soredeha` as the expected answer. The contextual reading for the particle `は` is `wa`, which the app currently adds only for `こんにちは` and `こんばんは`. [Contextual word readings](scripts/words.ts) · [Library of Congress romanization table, section 2.3.1](https://www.loc.gov/catdir/cpso/romanization/japanese.pdf)
 
 ## Commit & Pull Request Guidelines
 

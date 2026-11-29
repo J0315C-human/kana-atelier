@@ -1,21 +1,18 @@
-const progress = (() => {
+import {kanaCatalog} from './kana.js';
+import {wordQuiz} from './words.js';
+import {readProgress} from './progress-data.js';
+import type {PracticeSummary, QuizResponse, SpeedSummary, Summary} from './progress-data.js';
+import type {KanaCategory, KanaSymbol, Question, QuizMode, Script, ScriptChoice, UnitScore} from './quiz-types.js';
+
+export const progress = (() => {
   const storageKey = 'kana-atelier-progress-v3';
-  const emptySummary = () => ({
-    stats: {}, attempts: 0, correct: 0, streak: 0, best: 0, history: []
-  });
-  const state = JSON.parse(localStorage.getItem(storageKey) || 'null') || emptySummary();
-  state.history = state.history || [];
-  state.responses = state.responses || [];
-  state.byScript = state.byScript || {};
-  for (const script of ['hiragana', 'katakana']) {
-    state.byScript[script] = state.byScript[script] || emptySummary();
-  }
+  const state = readProgress(storageKey);
 
-  const emptySpeed = () => ({totalMs: 0, units: 0, symbols: {}});
+  const emptySpeed = (): SpeedSummary => ({totalMs: 0, units: 0, symbols: {}});
   const speed = {both: emptySpeed(), hiragana: emptySpeed(), katakana: emptySpeed()};
-  const capAnswerTime = milliseconds => Math.min(60000, Math.max(0, Math.round(milliseconds)));
+  const capAnswerTime = (milliseconds: number) => Math.min(60000, Math.max(0, Math.round(milliseconds)));
 
-  function addSpeed(target, response) {
+  function addSpeed(target: SpeedSummary, response: QuizResponse) {
     if (!response.correct) return;
     const unitMs = response.timeToAnswer / response.symbols.length;
     target.totalMs += response.timeToAnswer;
@@ -40,19 +37,23 @@ const progress = (() => {
   }
   if (cappedSavedTimes) localStorage.setItem(storageKey, JSON.stringify(state));
 
-  function summary(scriptChoice) {
-    const data = scriptChoice === 'both' ? state : state.byScript[scriptChoice];
+  function summary(scriptChoice: ScriptChoice): PracticeSummary {
+    const data: Summary = scriptChoice === 'both' ? state : state.byScript[scriptChoice];
     return {...data, speed: speed[scriptChoice]};
   }
 
-  function weight(symbol) {
+  function weight(symbol: KanaSymbol) {
     const stats = state.stats[symbol.kana];
     const accuracy = stats && stats.total ? stats.correct / stats.total : 0;
     return Math.max(1, Math.round(1 + (1 - accuracy) * 5));
   }
 
-  function selectQuestion(mode, scriptChoice, categories) {
-    const scripts = scriptChoice === 'both' ? ['hiragana', 'katakana'] : [scriptChoice];
+  function selectQuestion(
+    mode: QuizMode,
+    scriptChoice: ScriptChoice,
+    categories: readonly KanaCategory[]
+  ): Question | null {
+    const scripts: Script[] = scriptChoice === 'both' ? ['hiragana', 'katakana'] : [scriptChoice];
 
     if (mode === 'word') {
       const pools = scripts.map(script => wordQuiz.pool(script).filter(word =>
@@ -72,14 +73,21 @@ const progress = (() => {
     }
 
     const eligible = kanaCatalog.items.filter(item => categories.includes(item.category));
-    const weighted = eligible.flatMap(item => Array(weight(item)).fill(item));
+    if (!eligible.length) return null;
+    const weighted = eligible.flatMap(item => Array<KanaSymbol>(weight(item)).fill(item));
     const item = weighted[Math.floor(Math.random() * weighted.length)];
     const script = scripts.length === 1 ? scripts[0] : scripts[Math.floor(Math.random() * scripts.length)];
     const prompt = script === 'katakana' ? kanaCatalog.toKatakana(item.kana) : item.kana;
-    return {...item, prompt, script, mode, units: [{symbol: item}]};
+    return {...item, prompt, script, mode: 'character', units: [{symbol: item}]};
   }
 
-  function recordIn(summary, question, correct, answer, scores) {
+  function recordIn(
+    summary: Summary,
+    question: Question,
+    correct: boolean,
+    answer: string,
+    scores: readonly UnitScore[]
+  ) {
     question.units.forEach(({symbol}, index) => {
       if (scores[index] === null) return;
       const {kana} = symbol;
@@ -103,12 +111,12 @@ const progress = (() => {
     }
   }
 
-  function record(question, correct, answer, timeToAnswer) {
+  function record(question: Question, correct: boolean, answer: string, timeToAnswer: number) {
     const scores = correct ? question.units.map(() => true)
       : question.mode === 'word' ? wordQuiz.scoreMistake(question.units, answer) : [false];
     recordIn(state, question, correct, answer, scores);
     recordIn(state.byScript[question.script], question, correct, answer, scores);
-    const response = {
+    const response: QuizResponse = {
       script: question.script, mode: question.mode, prompt: question.prompt,
       answer, correct, timeToAnswer: capAnswerTime(timeToAnswer),
       symbols: question.units.map(({symbol}) => symbol.kana)
@@ -123,5 +131,5 @@ const progress = (() => {
     localStorage.removeItem(storageKey);
   }
 
-  return {state, summary, selectQuestion, record, reset};
+  return {summary, selectQuestion, record, reset};
 })();
