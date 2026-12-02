@@ -51,7 +51,7 @@
   border: 2px solid var(--accent);
   background: transparent;
   color: var(--accent);
-  font-family: 'Shippori Mincho', serif;
+  font-family: var(--kana-font);
   font-size: 19px;
 }
 
@@ -91,22 +91,11 @@
   white-space: nowrap;
 }
 
-.font-button, .settings-button {
+.settings-button {
   border: 2px solid var(--line);
   background: var(--card);
   color: var(--cyan);
-  padding: 8px 11px;
-  font: 11px 'DM Mono', monospace;
-  text-transform: uppercase;
   cursor: pointer;
-}
-
-.font-button span {
-  color: var(--accent);
-  margin: 0 4px;
-}
-
-.settings-button {
   display: grid;
   place-items: center;
   width: 34px;

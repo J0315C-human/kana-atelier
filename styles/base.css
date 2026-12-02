@@ -1,5 +1,5 @@
 :root {
-  --kana-font: 'Shippori Mincho', serif;
+  --kana-font: var(--app-font, 'Shippori Mincho', serif);
   --ink: #d8ffe8;
   --muted: #8ec7a5;
   --line: #245c45;

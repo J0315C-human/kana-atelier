@@ -34,7 +34,7 @@
   margin-top: 8px;
 }
 
-.kana-categories {
+.settings-fieldset {
   display: grid;
   gap: 8px;
   margin: 16px 0 0;
@@ -42,12 +42,12 @@
   border: 1px solid var(--line);
 }
 
-.kana-categories p {
+.settings-fieldset p {
   margin: 0;
   color: var(--muted);
 }
 
-.kana-categories input {
+.settings-fieldset input {
   margin: 0;
   accent-color: var(--accent);
 }
@@ -87,4 +87,63 @@
 .settings-dialog select + label {
   display: block;
   margin-top: 16px;
+}
+
+.settings-dialog .settings-subpage {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  margin-top: 16px;
+}
+
+.font-settings-dialog {
+  width: min(500px, calc(100% - 32px));
+}
+
+.quiz-font-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 4px 0;
+  font-size: 12px;
+}
+
+.quiz-font-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  gap: 8px 12px;
+  margin-top: 4px;
+}
+
+.quiz-font-options label {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.font-preview {
+  color: var(--accent);
+  font: 20px var(--kana-font);
+  white-space: nowrap;
+}
+
+.app-font-control {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+
+.app-font-control select {
+  margin-top: 0;
+}
+
+.app-font-setting {
+  margin-top: 20px;
+}
+
+.app-font-setting p {
+  margin: 8px 0;
+  color: var(--muted);
 }

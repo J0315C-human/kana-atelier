@@ -7,6 +7,7 @@
   <title>Kana Atelier — Japanese reading practice</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&amp;family=DotGothic16&amp;family=Hachi+Maru+Pop&amp;family=Kaisei+Decol&amp;family=Potta+One&amp;family=Rampart+One&amp;family=Reggae+One&amp;family=WDXL+Lubrifont+SC&amp;family=Yuji+Boku&amp;display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&amp;family=DM+Sans:wght@400;500;600;700&amp;family=Klee+One&amp;family=Noto+Sans+JP:wght@400;500;600&amp;family=Noto+Serif+JP:wght@500;600&amp;family=Shippori+Mincho:wght@500;600&amp;family=Zen+Maru+Gothic:wght@400;500;700&amp;display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles/base.css">
   <link rel="stylesheet" href="styles/header.css">
@@ -27,7 +28,6 @@
         <button class="choice" data-script="katakana">Katakana</button>
       </div>
       <div class="header-actions">
-        <button id="fontSwitch" class="font-button" aria-label="Change kana font; current font: Shippori Mincho">Aa <span>Shippori Mincho</span> ↻</button>
         <button id="settings-button" class="settings-button" type="button" aria-label="Settings" aria-haspopup="dialog" aria-controls="settings-dialog">⚙︎</button>
       </div>
     </header>
@@ -149,7 +149,7 @@
       <option value="2">Normal</option>
       <option value="4">Slow</option>
     </select>
-    <fieldset id="kana-categories" class="kana-categories" aria-describedby="category-help">
+    <fieldset id="kana-categories" class="settings-fieldset" aria-describedby="category-help">
       <legend>Kana categories</legend>
       <p id="category-help">Choose at least one. Words use only the selected categories.</p>
       <label><input type="checkbox" value="gojuon" checked> Basic kana (gojuon)</label>
@@ -157,9 +157,35 @@
       <label><input type="checkbox" value="combo" checked> Kana combinations (yōon)</label>
       <label><input type="checkbox" value="extended" checked> Extended kana</label>
     </fieldset>
+    <button id="open-font-settings" class="settings-subpage" type="button" aria-haspopup="dialog" aria-controls="font-settings-dialog">Font settings <span aria-hidden="true">→</span></button>
     <form method="dialog">
       <button id="reset-progress" class="reset-button" type="button">Reset progress</button>
       <button type="submit">Done</button>
+    </form>
+  </dialog>
+  <dialog id="font-settings-dialog" class="settings-dialog font-settings-dialog" aria-labelledby="font-settings-title">
+    <h2 id="font-settings-title">Font settings</h2>
+    <fieldset class="settings-fieldset" aria-describedby="quiz-font-help">
+      <legend>Quiz fonts</legend>
+      <p id="quiz-font-help">Each question uses a random font from your selection.</p>
+      <div class="quiz-font-actions">
+        <button id="select-all-quiz-fonts" type="button">Select all</button>
+        <button id="invert-quiz-fonts" type="button">Invert selection</button>
+      </div>
+      <div id="quiz-fonts" class="quiz-font-options"></div>
+    </fieldset>
+    <div class="app-font-setting">
+      <label for="app-font">App font</label>
+      <p id="app-font-help">Choose the font for the rest of the interface.</p>
+      <div class="app-font-control">
+        <select id="app-font" aria-describedby="app-font-help">
+          <option value="">Default</option>
+        </select>
+        <span id="app-font-preview" class="font-preview" lang="ja" aria-hidden="true">たぬき</span>
+      </div>
+    </div>
+    <form method="dialog">
+      <button type="submit">Back to settings</button>
     </form>
   </dialog>
   <script type="module" src="./dist/app.js"></script>
