@@ -100,7 +100,7 @@ export const settings = (() => {
       sortOrder = value;
       saveSettings();
     },
-    applyQuestionFont: fonts.applyQuestionFont,
+    loadQuestionFont: fonts.loadQuestionFont,
     initialize
   };
 })();

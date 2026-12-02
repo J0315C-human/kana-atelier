@@ -5,6 +5,12 @@ import {readProgress} from './progress-data.js';
 import type {PracticeSummary, QuizResponse, SpeedSummary, Summary} from './progress-data.js';
 import type {KanaCategory, KanaSymbol, Question, QuizMode, Script, ScriptChoice, UnitScore} from './quiz-types.js';
 
+export interface FontPerformance {
+  font: string;
+  attempts: number;
+  mistakes: number;
+}
+
 export const progress = (() => {
   const storageKey = 'kana-atelier-progress-v3';
   const state = readProgress(storageKey);
@@ -14,7 +20,30 @@ export const progress = (() => {
 
   const emptySpeed = (): SpeedSummary => ({totalMs: 0, units: 0, symbols: {}});
   const speed = {both: emptySpeed(), hiragana: emptySpeed(), katakana: emptySpeed()};
+  const fontStats = {
+    both: new Map<string, FontPerformance>(),
+    hiragana: new Map<string, FontPerformance>(),
+    katakana: new Map<string, FontPerformance>()
+  };
   const capAnswerTime = (milliseconds: number) => Math.min(60000, Math.max(0, Math.round(milliseconds)));
+
+  function addFontAttempt({font, script, correct}: QuizResponse) {
+    if (font === null) return;
+    for (const counts of [fontStats.both, fontStats[script]]) {
+      const performance = counts.get(font) ?? {font, attempts: 0, mistakes: 0};
+      performance.attempts++;
+      if (!correct) performance.mistakes++;
+      counts.set(font, performance);
+    }
+  }
+
+  function troubleFonts(script: ScriptChoice) {
+    return [...fontStats[script].values()]
+      .filter(({attempts, mistakes}) => attempts >= 3 && mistakes > 0)
+      .sort((a, b) => b.mistakes / b.attempts - a.mistakes / a.attempts ||
+        b.attempts - a.attempts || a.font.localeCompare(b.font))
+      .slice(0, 5);
+  }
 
   function addSpeed(target: SpeedSummary, response: QuizResponse) {
     if (!response.correct) return;
@@ -38,6 +67,7 @@ export const progress = (() => {
     }
     addSpeed(speed.both, response);
     addSpeed(speed[response.script], response);
+    addFontAttempt(response);
   }
   if (cappedSavedTimes || (rebuiltAnalysis && state.responses.length > 0)) {
     try {
@@ -125,7 +155,7 @@ export const progress = (() => {
     }
   }
 
-  function record(question: Question, correct: boolean, answer: string, timeToAnswer: number) {
+  function record(question: Question, correct: boolean, answer: string, timeToAnswer: number, font: string | null) {
     const wordMistake = !correct && question.mode === 'word'
       ? wordQuiz.analyzeMistake(question.units, answer)
       : null;
@@ -135,13 +165,14 @@ export const progress = (() => {
     recordIn(state.byScript[question.script], question, correct, answer, scores);
     const response: QuizResponse = {
       script: question.script, mode: question.mode, prompt: question.prompt,
-      answer, correct, timeToAnswer: capAnswerTime(timeToAnswer),
+      answer, correct, timeToAnswer: capAnswerTime(timeToAnswer), font,
       symbols: question.units.map(({symbol}) => symbol.kana)
     };
     state.responses.push(response);
     recordForAnalysis(analysis, response, wordMistake?.mistakes);
     addSpeed(speed.both, response);
     addSpeed(speed[question.script], response);
+    addFontAttempt(response);
     localStorage.setItem(storageKey, JSON.stringify(state));
   }
 
@@ -150,7 +181,7 @@ export const progress = (() => {
   }
 
   return {
-    summary, selectQuestion, record, reset,
+    summary, selectQuestion, record, reset, troubleFonts,
     mistakes: (script: ScriptChoice) => summarizeMistakes(analysis, script)
   };
 })();

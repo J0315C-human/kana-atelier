@@ -1,7 +1,9 @@
 import type {MistakeAnalysis} from './mistake-analysis.js';
 import {byId as $, findElement} from './dom.js';
 import {kanaCatalog} from './kana.js';
+import type {FontPerformance} from './progress.js';
 import type {Mistake, PracticeSummary, SpeedSummary, Summary} from './progress-data.js';
+import {fontFamily} from './quiz-fonts.js';
 import type {ScriptChoice} from './quiz-types.js';
 import {settings} from './settings.js';
 import type {Metric} from './settings.js';
@@ -68,6 +70,21 @@ export const statsView = (() => {
         symbol(displayKana(second), secondReading)
       );
       item.append(row);
+      return item;
+    }));
+  }
+
+  function renderTroubleFonts(fonts: readonly FontPerformance[]) {
+    renderList('trouble-fonts', fonts.map(({font, attempts, mistakes}) => {
+      const item = document.createElement('li');
+      const preview = label('analysis-kana', 'だいじょうぶです');
+      preview.lang = 'ja';
+      preview.style.fontFamily = fontFamily(font);
+      const rate = Math.round(100 * mistakes / attempts);
+      const info = document.createElement('div');
+      info.append(label('trouble-font-name', font),
+        label('trouble-font-rate', `${mistakes} of ${attempts} missed · ${rate}%`));
+      item.append(info, preview);
       return item;
     }));
   }
@@ -179,5 +196,5 @@ export const statsView = (() => {
     render(state, script);
   }
 
-  return {render, renderAnalysis, toggleSort, toggleMetric};
+  return {render, renderAnalysis, renderTroubleFonts, toggleSort, toggleMetric};
 })();

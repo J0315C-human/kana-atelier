@@ -1,3 +1,4 @@
+import {fontOptions} from './quiz-fonts.js';
 import {isQuizMode, isScript} from './quiz-types.js';
 import type {QuizMode, Script} from './quiz-types.js';
 import {isRecord, readStoredJson} from './storage.js';
@@ -23,6 +24,7 @@ export interface QuizResponse {
   answer: string;
   correct: boolean;
   timeToAnswer: number;
+  font: string | null;
   symbols: string[];
 }
 
@@ -57,7 +59,7 @@ function isMistake(value: unknown): value is Mistake {
     typeof value.expected === 'string' && typeof value.time === 'number';
 }
 
-function isResponse(value: unknown): value is QuizResponse {
+function isResponse(value: unknown): value is Omit<QuizResponse, 'font'> & {font?: unknown} {
   return isRecord(value) && isQuizMode(value.mode) && isScript(value.script) &&
     typeof value.prompt === 'string' && typeof value.answer === 'string' &&
     typeof value.correct === 'boolean' && typeof value.timeToAnswer === 'number' &&
@@ -96,6 +98,9 @@ export function readProgress(key: string): SavedProgress {
       katakana: readSummary(byScript.katakana)
     },
     analysis: data.analysis,
-    responses: Array.isArray(data.responses) ? data.responses.filter(isResponse) : []
+    responses: Array.isArray(data.responses) ? data.responses.filter(isResponse).map(response => ({
+      ...response,
+      font: typeof response.font === 'string' && fontOptions.has(response.font) ? response.font : null
+    })) : []
   };
 }

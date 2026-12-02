@@ -1,6 +1,7 @@
 import {byId as $, findElement} from './scripts/dom.js';
 import {kanaCatalog} from './scripts/kana.js';
 import {progress} from './scripts/progress.js';
+import {fontFamily} from './scripts/quiz-fonts.js';
 import {isScript} from './scripts/quiz-types.js';
 import type {Question, ScriptChoice} from './scripts/quiz-types.js';
 import {settings} from './scripts/settings.js';
@@ -9,7 +10,8 @@ import {wordQuiz} from './scripts/words.js';
 
 type QuizState =
   | {status: 'unavailable'}
-  | {status: 'answering'; question: Question}
+  | {status: 'loading'}
+  | {status: 'answering'; question: Question; font: string | null}
   | {status: 'correct'}
   | {status: 'incorrect'};
 
@@ -20,6 +22,7 @@ interface PendingAction {
 }
 
 (() => {
+  const prompt = $('kana');
   const answerInput = $('answer', HTMLInputElement);
   const feedback = $('feedback');
   const nextButton = $('next', HTMLButtonElement);
@@ -44,7 +47,7 @@ interface PendingAction {
   let lastInputDuration = 0;
 
   function isTimingPaused() {
-    return manualPaused || settings.dialog.open || !inputVisible || document.hidden;
+    return quiz.status === 'loading' || manualPaused || settings.dialog.open || !inputVisible || document.hidden;
   }
 
   function clearQuizTimer() {
@@ -127,28 +130,37 @@ interface PendingAction {
     return Math.max(0, now - questionStartedAt - pausedMs - currentPause);
   }
 
-  function nextQuestion() {
+  async function nextQuestion() {
     clearQuizTimer();
     const current = progress.selectQuestion(settings.mode, script, settings.categories);
-    quiz = current ? {status: 'answering', question: current} : {status: 'unavailable'};
+    const pending: QuizState = {status: 'loading'};
+    quiz = current ? pending : {status: 'unavailable'};
     const isWord = settings.mode === 'word';
     $('answer-hint').hidden = isWord;
-    $('kana').classList.toggle('word-prompt', isWord);
-    $('kana').textContent = current ? current.prompt : '—';
-    settings.applyQuestionFont();
-    let questionLabel = 'Word';
-    if (current) {
-      const scriptLabel = current.script === 'hiragana' ? 'Hiragana' : 'Katakana';
-      const category = current.mode === 'word' ? 'word' : current.category;
-      questionLabel = `${scriptLabel} - ${category[0].toUpperCase()}${category.slice(1)}`;
-    }
-    $('category').textContent = questionLabel;
+    prompt.classList.toggle('word-prompt', isWord);
+    prompt.textContent = current ? '' : '—';
     answerInput.value = '';
-    answerInput.disabled = !current;
+    answerInput.disabled = true;
     feedback.textContent = current ? '' : 'No words match. Choose more kana categories in Settings or switch scripts.';
     feedback.className = 'feedback';
     nextButton.hidden = true;
-    if (current && !manualPaused && !settings.dialog.open) answerInput.focus();
+    if (!current) {
+      $('category').textContent = 'Word';
+      return;
+    }
+
+    const scriptLabel = current.script === 'hiragana' ? 'Hiragana' : 'Katakana';
+    const category = current.mode === 'word' ? 'word' : current.category;
+    $('category').textContent = `${scriptLabel} - ${category[0].toUpperCase() + category.slice(1)}`;
+    const font = await settings.loadQuestionFont(current.prompt);
+    if (quiz !== pending) return;
+
+    // Reveal the prompt and start timing only after its font has settled.
+    prompt.style.fontFamily = fontFamily(font);
+    prompt.textContent = current.prompt;
+    quiz = {status: 'answering', question: current, font};
+    answerInput.disabled = false;
+    if (!manualPaused && !settings.dialog.open) answerInput.focus();
     questionStartedAt = performance.now();
     pausedMs = 0;
     pauseStartedAt = isTimingPaused() ? questionStartedAt : null;
@@ -172,16 +184,24 @@ interface PendingAction {
       return;
     }
 
-    showCorrect(current, answer, lastInputDuration);
+    showCorrect(answer, lastInputDuration);
   }
 
-  function showCorrect(current: Question, answer: string, timeToAnswer: number) {
+  function renderProgress() {
+    statsView.render(progress.summary(script), script);
+    statsView.renderAnalysis(progress.mistakes(script));
+    statsView.renderTroubleFonts(progress.troubleFonts(script));
+  }
+
+  function showCorrect(answer: string, timeToAnswer: number) {
+    if (quiz.status !== 'answering') return;
+    const {question: current, font} = quiz;
     quiz = {status: 'correct'};
-    progress.record(current, true, answer, timeToAnswer);
+    progress.record(current, true, answer, timeToAnswer, font);
     feedback.textContent = 'Correct — nice recall.';
     feedback.className = 'feedback correct';
     answerInput.disabled = true;
-    statsView.render(progress.summary(script), script);
+    renderProgress();
     const speed = settings.answerSpeed;
     const advanceDelay = current.mode === 'character'
       ? speed * (speed >= 2 ? 500 : 650)
@@ -193,9 +213,9 @@ interface PendingAction {
     const answer = answerInput.value.trim().toLowerCase();
     if (quiz.status !== 'answering' || !answer) return;
 
-    const current = quiz.question;
+    const {question: current, font} = quiz;
     quiz = {status: 'incorrect'};
-    progress.record(current, false, answer, timeToAnswer);
+    progress.record(current, false, answer, timeToAnswer, font);
     const readings = current.mode === 'word'
       ? wordQuiz.acceptedAnswers(current)
       : [...kanaCatalog.acceptedAnswers(current)].sort((a, b) => a.length - b.length);
@@ -205,8 +225,7 @@ interface PendingAction {
     feedback.className = 'feedback incorrect';
     answerInput.disabled = true;
     nextButton.hidden = false;
-    statsView.render(progress.summary(script), script);
-    statsView.renderAnalysis(progress.mistakes(script));
+    renderProgress();
   }
 
   scriptButtons.forEach(button => {
@@ -216,8 +235,7 @@ interface PendingAction {
       scriptButtons.forEach(choice => choice.classList.remove('active'));
       button.classList.add('active');
       script = selected;
-      statsView.render(progress.summary(script), script);
-      statsView.renderAnalysis(progress.mistakes(script));
+      renderProgress();
       nextQuestion();
     };
   });
@@ -263,7 +281,7 @@ interface PendingAction {
       ? wordQuiz.accepts(current.units, answer)
       : kanaCatalog.acceptedAnswers(current).includes(answer);
     const timeToAnswer = answerDuration();
-    if (accepted) showCorrect(current, answer, timeToAnswer);
+    if (accepted) showCorrect(answer, timeToAnswer);
     else showIncorrect(timeToAnswer);
   }
 
@@ -294,8 +312,7 @@ interface PendingAction {
   nextButton.onclick = nextQuestion;
 
   settings.initialize();
-  statsView.render(progress.summary(script), script);
-  statsView.renderAnalysis(progress.mistakes(script));
+  renderProgress();
   nextQuestion();
   resumeButton.focus();
 })();
