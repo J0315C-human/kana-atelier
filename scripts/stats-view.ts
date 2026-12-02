@@ -13,6 +13,8 @@ export const statsView = (() => {
   const speedScore = (milliseconds: number) => 100 / (1 + (milliseconds / 4000) ** 2);
   const formatTime = (milliseconds: number) => `${(milliseconds / 1000).toFixed(1)}s`;
 
+  let mistakesView: 'history' | 'common' = 'history';
+
   function label(className: string, text: string) {
     const span = document.createElement('span');
     span.className = className;
@@ -35,12 +37,23 @@ export const statsView = (() => {
     list.replaceChildren(...rows);
   }
 
-  function renderMistakes(
-    id: string,
-    entries: readonly {prompt: string; answer: string; expected?: string}[]
-  ) {
-    $(`${id}-headings`).hidden = entries.length === 0;
-    renderList(id, entries.map(({prompt, answer, expected}) => {
+  function renderMistakes(history: readonly Mistake[], common: MistakeAnalysis['commonMistakes']) {
+    const showHistory = mistakesView === 'history';
+    const entries = showHistory ? history.map(({script, kana, answer, expected}) => ({
+      prompt: script === 'katakana' ? kanaCatalog.toKatakana(kana) : kana,
+      answer,
+      expected
+    })) : common;
+    const current = showHistory ? 'History' : 'Common';
+    const next = showHistory ? 'Common' : 'History';
+    $('mistakesView').textContent = `${current} ↔`;
+    $('mistakesView').setAttribute('aria-label', `Mistakes: ${current}. Switch to ${next}.`);
+    const description = showHistory ? 'Your recent character and word mistakes' : 'Your most frequent character mistakes';
+    const descriptionElement = $('mistakes-description');
+    if (descriptionElement.textContent !== description) descriptionElement.textContent = description;
+    $('mistakes-empty').textContent = showHistory ? 'Your mistakes will appear here.' : 'No repeated mistakes yet.';
+    $('mistakes-headings').hidden = entries.length === 0;
+    renderList('mistakes', entries.map(({prompt, answer, expected}) => {
       const row = document.createElement('li');
       row.className = 'mistake-row';
       row.append(symbol(prompt, expected), label('mistake-answer', `“${answer}”`));
@@ -48,16 +61,14 @@ export const statsView = (() => {
     }));
   }
 
-  function renderHistory(history: readonly Mistake[]) {
-    renderMistakes('history', history.map(({script, kana, answer, expected}) => ({
-      prompt: script === 'katakana' ? kanaCatalog.toKatakana(kana) : kana,
-      answer,
-      expected
-    })));
+  function toggleMistakes(history: readonly Mistake[], common: MistakeAnalysis['commonMistakes']) {
+    mistakesView = mistakesView === 'history' ? 'common' : 'history';
+    renderMistakes(history, common);
+    $('mistakes').scrollTop = 0;
   }
 
-  function renderAnalysis(analysis: MistakeAnalysis) {
-    renderMistakes('common-mistakes', analysis.commonMistakes);
+  function renderAnalysis(history: readonly Mistake[], analysis: MistakeAnalysis) {
+    renderMistakes(history, analysis.commonMistakes);
 
     renderList('mix-ups', analysis.mixUps.map(({first, second, firstReading, secondReading, script}) => {
       const displayKana = script === 'katakana' ? kanaCatalog.toKatakana : (kana: string) => kana;
@@ -167,7 +178,7 @@ export const statsView = (() => {
   }
 
   function render(state: PracticeSummary, script: ScriptChoice) {
-    const {attempts, correct, streak, best, history, stats, speed} = state;
+    const {attempts, correct, streak, best, stats, speed} = state;
     const metric = settings.metric;
     const accuracy = attempts ? Math.round(correct / attempts * 100) : 0;
     $('accuracy').textContent = metric === 'speed'
@@ -181,7 +192,6 @@ export const statsView = (() => {
     $('streak').textContent = String(streak);
     $('best').textContent = String(best);
     $('attemptsCount').textContent = String(attempts);
-    renderHistory(history);
     renderSymbols(stats, speed, script, metric);
     updateSortControl(metric);
   }
@@ -196,5 +206,5 @@ export const statsView = (() => {
     render(state, script);
   }
 
-  return {render, renderAnalysis, renderTroubleFonts, toggleSort, toggleMetric};
+  return {render, renderAnalysis, renderTroubleFonts, toggleMistakes, toggleSort, toggleMetric};
 })();

@@ -188,8 +188,9 @@ interface PendingAction {
   }
 
   function renderProgress() {
-    statsView.render(progress.summary(script), script);
-    statsView.renderAnalysis(progress.mistakes(script));
+    const summary = progress.summary(script);
+    statsView.render(summary, script);
+    statsView.renderAnalysis(summary.history, progress.mistakes(script));
     statsView.renderTroubleFonts(progress.troubleFonts(script));
   }
 
@@ -265,6 +266,9 @@ interface PendingAction {
       progress.reset();
       location.reload();
     }
+  };
+  $('mistakesView').onclick = () => {
+    statsView.toggleMistakes(progress.summary(script).history, progress.mistakes(script).commonMistakes);
   };
   $('statsSort').onclick = () => statsView.toggleSort(progress.summary(script), script);
   $('metricToggle').onclick = () => statsView.toggleMetric(progress.summary(script), script);

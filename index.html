@@ -84,45 +84,36 @@
         <span><i class="dot new"></i><span id="newLabel">New</span> <b id="newCount">0</b></span>
       </div>
     </section>
-    <section class="detail-grid">
-      <div class="history-panel">
-        <div class="section-heading">
-          <h2>Mistake history</h2>
-          <span class="mono">LAST 12</span>
-        </div>
-        <div id="history-headings" class="mistake-headings" hidden>
-          <span>Correct</span>
-          <span>Your answer</span>
-        </div>
-        <p id="history-empty" class="empty-state">Your mistakes will appear here.</p>
-        <ol id="history" class="analysis-list history-list" hidden></ol>
-      </div>
+    <section class="detail-grid response-analysis" aria-labelledby="response-analysis-title">
+      <h2 id="response-analysis-title">Response Analysis</h2>
       <div class="full-stats">
         <div class="section-heading">
           <div class="section-title-controls">
-            <h2>Stats by symbol</h2>
+            <h3>Stats by symbol</h3>
             <button id="statsSort" class="sort-button" aria-label="Sort stats by symbol: Best first; click to show Worst first">Best first ↕</button>
           </div>
           <span id="symbolMetricLabel" class="mono">ACCURACY</span>
         </div>
         <div id="symbolStats" class="symbol-list"></div>
       </div>
-    </section>
-    <section class="detail-grid character-analysis" aria-labelledby="character-analysis-title">
-      <h2 id="character-analysis-title">Character analysis</h2>
       <div>
         <div class="section-heading">
-          <h3>Common mistakes</h3>
+          <div class="section-title-controls">
+            <h3>Mistakes</h3>
+            <button id="mistakesView" class="sort-button" type="button" aria-controls="mistakes"
+              aria-label="Mistakes: History. Switch to Common.">History ↔</button>
+          </div>
         </div>
-        <p class="analysis-description">Your most frequent mistakes</p>
-        <div id="common-mistakes-headings" class="mistake-headings" hidden>
+        <p id="mistakes-description" class="analysis-description" aria-live="polite">Your recent character and word mistakes</p>
+        <div id="mistakes-headings" class="mistake-headings" hidden>
           <span>Correct</span>
           <span>Your answer</span>
         </div>
-        <p id="common-mistakes-empty" class="empty-state">No repeated mistakes yet.</p>
-        <ol id="common-mistakes" class="analysis-list" hidden></ol>
+        <p id="mistakes-empty" class="empty-state">Your mistakes will appear here.</p>
+        <ol id="mistakes" class="analysis-list mistakes-list" aria-describedby="mistakes-description" hidden></ol>
       </div>
-      <div>
+
+      <div class="mix-ups">
         <div class="section-heading">
           <h3>Possible mix-ups</h3>
         </div>
@@ -130,14 +121,14 @@
         <p id="mix-ups-empty" class="empty-state">No two-way mix-ups yet.</p>
         <ol id="mix-ups" class="analysis-list" hidden></ol>
       </div>
-    </section>
-    <section class="trouble-fonts" aria-labelledby="trouble-fonts-title">
-      <div class="section-heading">
-        <h2 id="trouble-fonts-title">Your trouble fonts</h2>
+      <div class="trouble-fonts">
+        <div class="section-heading">
+          <h3>Your trouble fonts</h3>
+        </div>
+        <p class="analysis-description">Fonts with the highest mistake rates after at least three answers</p>
+        <p id="trouble-fonts-empty" class="empty-state">No fonts meet the threshold yet.</p>
+        <ol id="trouble-fonts" class="analysis-list" hidden></ol>
       </div>
-      <p class="analysis-description">Fonts with the highest mistake rates after at least three answers.</p>
-      <p id="trouble-fonts-empty" class="empty-state">No fonts meet the threshold yet.</p>
-      <ol id="trouble-fonts" class="analysis-list" hidden></ol>
     </section>
     <footer>
       <span>Progress is saved privately in this browser.</span><span class="mono">v1.0 / LOCAL ONLY</span>
