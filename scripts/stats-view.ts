@@ -13,6 +13,7 @@ export const statsView = (() => {
 
   function renderHistory(history: readonly Mistake[]) {
     const list = $('history');
+    $('history-headings').hidden = history.length === 0;
     list.replaceChildren();
     if (!history.length) {
       list.innerHTML = '<p class="empty-state">Your mistakes will appear here.</p>';
@@ -21,15 +22,12 @@ export const statsView = (() => {
     for (const entry of history) {
       const row = document.createElement('div');
       row.className = entry.mode === 'word' ? 'history-item word-mistake' : 'history-item';
-      row.innerHTML = '<span class="history-symbol"></span><span class="history-answers">' +
-        '<span class="history-answer"></span> <span class="history-expected"></span></span>' +
-        '<span class="history-time"></span>';
+      row.innerHTML = '<span class="history-correct"><span class="history-symbol"></span>' +
+        '<span class="analysis-romaji"></span></span><span class="analysis-reading"></span>';
       findElement('.history-symbol', row).textContent = entry.script === 'katakana'
         ? kanaCatalog.toKatakana(entry.kana) : entry.kana;
-      findElement('.history-answer', row).textContent = entry.answer;
-      findElement('.history-expected', row).textContent = '(' + entry.expected + ')';
-      findElement('.history-time', row).textContent = new Date(entry.time)
-        .toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'});
+      findElement('.analysis-romaji', row).textContent = entry.expected;
+      findElement('.analysis-reading', row).textContent = `“${entry.answer}”`;
       list.append(row);
     }
   }

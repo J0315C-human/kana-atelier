@@ -12,7 +12,7 @@
   border-bottom: 3px solid var(--line);
 }
 
-.section-heading h2 {
+.section-heading :is(h2, h3) {
   margin: 0;
   font-family: 'DM Mono', monospace;
   font-size: 23px;
@@ -168,7 +168,6 @@
 .history-symbol, .symbol-kana {
   display: inline-flex;
   align-items: center;
-  width: 40px;
   flex: none;
   color: var(--accent);
   font-family: var(--kana-font);
@@ -176,31 +175,13 @@
   white-space: nowrap;
 }
 
-.history-answers {
-  min-width: 0;
-  overflow-wrap: anywhere;
+.symbol-kana {
+  width: 40px;
 }
 
-.history-time {
-  margin-left: auto;
-  flex: none;
-}
-
-.history-time, .symbol-romaji, .symbol-pct {
+.symbol-romaji, .symbol-pct {
   color: #8ec7a5;
   font: 10px 'DM Mono', monospace;
-}
-
-.history-answer, .history-expected {
-  font-family: 'DM Mono', monospace;
-}
-
-.history-answer {
-  color: #ff9a9a;
-}
-
-.history-expected {
-  color: var(--accent);
 }
 
 .empty-state {
@@ -319,15 +300,17 @@
   }
 }
 
-.word-mistake {
-  flex-wrap: wrap;
+.character-analysis {
+  row-gap: 16px;
+  padding-top: 12px;
+  border-top-width: 1px;
 }
 
-.word-mistake .history-symbol {
-  display: block;
-  width: 100%;
-  white-space: normal;
-  overflow-wrap: anywhere;
+.character-analysis > h2 {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--muted);
+  font: 12px 'DM Mono', monospace;
 }
 
 .analysis-description {
@@ -401,4 +384,43 @@
 .analysis-arrow {
   color: var(--cyan);
   font: 36px 'DM Mono', monospace;
+}
+
+
+.history-column-headings:not([hidden]), .history-item {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 12px;
+  padding-inline: 12px;
+}
+
+.history-column-headings {
+  font-size: 12px;
+}
+
+.history-correct {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.word-mistake .history-correct {
+  flex-direction: column;
+  gap: 12px;
+}
+
+.word-mistake .history-symbol {
+  display: block;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.history-item .analysis-romaji,
+.history-item .analysis-reading {
+  min-width: 0;
+  font: 12px 'DM Mono', monospace;
+  overflow-wrap: anywhere;
 }

@@ -90,6 +90,10 @@
           <h2>Mistake history</h2>
           <span class="mono">LAST 12</span>
         </div>
+        <div id="history-headings" class="analysis-column-headings history-column-headings" hidden>
+          <span>Correct</span>
+          <span>Your answer</span>
+        </div>
         <div id="history" class="history-list">
           <p class="empty-state">Your mistakes will appear here.</p>
         </div>
@@ -105,10 +109,11 @@
         <div id="symbolStats" class="symbol-list"></div>
       </div>
     </section>
-    <section class="detail-grid">
+    <section class="detail-grid character-analysis" aria-labelledby="character-analysis-title">
+      <h2 id="character-analysis-title">Character analysis</h2>
       <div>
         <div class="section-heading">
-          <h2>Common mistakes</h2>
+          <h3>Common mistakes</h3>
         </div>
         <p id="common-mistakes-empty" class="empty-state">No repeated mistakes yet.</p>
         <div id="common-mistakes-headings" class="analysis-column-headings" hidden>
@@ -119,7 +124,7 @@
       </div>
       <div>
         <div class="section-heading">
-          <h2>Possible mix-ups</h2>
+          <h3>Possible mix-ups</h3>
         </div>
         <p class="analysis-description">Pairs of kana you’ve mistaken for each other</p>
         <p id="mix-ups-empty" class="empty-state">No two-way mix-ups yet.</p>
