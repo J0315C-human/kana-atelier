@@ -11,73 +11,64 @@ export const statsView = (() => {
   const speedScore = (milliseconds: number) => 100 / (1 + (milliseconds / 4000) ** 2);
   const formatTime = (milliseconds: number) => `${(milliseconds / 1000).toFixed(1)}s`;
 
-  function renderHistory(history: readonly Mistake[]) {
-    const list = $('history');
-    $('history-headings').hidden = history.length === 0;
-    list.replaceChildren();
-    if (!history.length) {
-      list.innerHTML = '<p class="empty-state">Your mistakes will appear here.</p>';
-      return;
-    }
-    for (const entry of history) {
-      const row = document.createElement('div');
-      row.className = entry.mode === 'word' ? 'history-item word-mistake' : 'history-item';
-      row.innerHTML = '<span class="history-correct"><span class="history-symbol"></span>' +
-        '<span class="analysis-romaji"></span></span><span class="analysis-reading"></span>';
-      findElement('.history-symbol', row).textContent = entry.script === 'katakana'
-        ? kanaCatalog.toKatakana(entry.kana) : entry.kana;
-      findElement('.analysis-romaji', row).textContent = entry.expected;
-      findElement('.analysis-reading', row).textContent = `“${entry.answer}”`;
-      list.append(row);
-    }
+  function label(className: string, text: string) {
+    const span = document.createElement('span');
+    span.className = className;
+    span.textContent = text;
+    return span;
   }
 
-  function renderAnalysisList(id: string, entries: HTMLElement[][]) {
+  function symbol(kana: string, reading?: string) {
+    const item = document.createElement('span');
+    item.className = 'analysis-symbol';
+    item.append(label('analysis-kana', kana));
+    if (reading) item.append(label('analysis-romaji', reading));
+    return item;
+  }
+
+  function renderList(id: string, rows: HTMLLIElement[]) {
     const list = $(id);
-    list.hidden = entries.length === 0;
-    $(`${id}-empty`).hidden = entries.length > 0;
-    list.replaceChildren(...entries.map(parts => {
-      const item = document.createElement('li');
-      item.append(...parts);
-      return item;
+    list.hidden = rows.length === 0;
+    $(`${id}-empty`).hidden = rows.length > 0;
+    list.replaceChildren(...rows);
+  }
+
+  function renderMistakes(
+    id: string,
+    entries: readonly {prompt: string; answer: string; expected?: string}[]
+  ) {
+    $(`${id}-headings`).hidden = entries.length === 0;
+    renderList(id, entries.map(({prompt, answer, expected}) => {
+      const row = document.createElement('li');
+      row.className = 'mistake-row';
+      row.append(symbol(prompt, expected), label('mistake-answer', `“${answer}”`));
+      return row;
     }));
+  }
+
+  function renderHistory(history: readonly Mistake[]) {
+    renderMistakes('history', history.map(({script, kana, answer, expected}) => ({
+      prompt: script === 'katakana' ? kanaCatalog.toKatakana(kana) : kana,
+      answer,
+      expected
+    })));
   }
 
   function renderAnalysis(analysis: MistakeAnalysis) {
-    function label(className: string, text: string) {
-      const span = document.createElement('span');
-      span.className = className;
-      span.textContent = text;
-      return span;
-    }
+    renderMistakes('common-mistakes', analysis.commonMistakes);
 
-    function row(...content: HTMLElement[]) {
-      const line = document.createElement('div');
-      line.className = 'analysis-row';
-      line.append(...content);
-      return line;
-    }
-
-    function symbol(kana: string, reading?: string) {
-      const item = document.createElement('span');
-      item.className = 'analysis-symbol';
-      item.append(label('analysis-kana', kana));
-      if (reading) item.append(label('analysis-romaji', reading));
-      return item;
-    }
-
-    $('common-mistakes-headings').hidden = analysis.commonMistakes.length === 0;
-    renderAnalysisList('common-mistakes', analysis.commonMistakes.map(({prompt, answer, expected}) => {
-      return [row(symbol(prompt, expected), label('analysis-reading', `“${answer}”`))];
-    }));
-
-    renderAnalysisList('mix-ups', analysis.mixUps.map(({first, second, firstReading, secondReading, script}) => {
+    renderList('mix-ups', analysis.mixUps.map(({first, second, firstReading, secondReading, script}) => {
       const displayKana = script === 'katakana' ? kanaCatalog.toKatakana : (kana: string) => kana;
-      return [row(
+      const item = document.createElement('li');
+      const row = document.createElement('div');
+      row.className = 'analysis-row';
+      row.append(
         symbol(displayKana(first), firstReading),
         label('analysis-arrow', ' ↔ '),
         symbol(displayKana(second), secondReading)
-      )];
+      );
+      item.append(row);
+      return item;
     }));
   }
 

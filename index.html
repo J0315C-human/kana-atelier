@@ -90,13 +90,12 @@
           <h2>Mistake history</h2>
           <span class="mono">LAST 12</span>
         </div>
-        <div id="history-headings" class="analysis-column-headings history-column-headings" hidden>
+        <div id="history-headings" class="mistake-headings" hidden>
           <span>Correct</span>
           <span>Your answer</span>
         </div>
-        <div id="history" class="history-list">
-          <p class="empty-state">Your mistakes will appear here.</p>
-        </div>
+        <p id="history-empty" class="empty-state">Your mistakes will appear here.</p>
+        <ol id="history" class="analysis-list history-list" hidden></ol>
       </div>
       <div class="full-stats">
         <div class="section-heading">
@@ -115,11 +114,12 @@
         <div class="section-heading">
           <h3>Common mistakes</h3>
         </div>
-        <p id="common-mistakes-empty" class="empty-state">No repeated mistakes yet.</p>
-        <div id="common-mistakes-headings" class="analysis-column-headings" hidden>
+        <p class="analysis-description">Your most frequent mistakes</p>
+        <div id="common-mistakes-headings" class="mistake-headings" hidden>
           <span>Correct</span>
           <span>Your answer</span>
         </div>
+        <p id="common-mistakes-empty" class="empty-state">No repeated mistakes yet.</p>
         <ol id="common-mistakes" class="analysis-list" hidden></ol>
       </div>
       <div>
