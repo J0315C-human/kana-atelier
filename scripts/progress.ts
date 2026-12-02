@@ -5,6 +5,8 @@ import {readProgress} from './progress-data.js';
 import type {PracticeSummary, QuizResponse, SpeedSummary, Summary} from './progress-data.js';
 import type {KanaCategory, KanaSymbol, Question, QuizMode, Script, ScriptChoice, UnitScore} from './quiz-types.js';
 
+export type FontStatsView = 'strong' | 'weak';
+
 export interface FontPerformance {
   font: string;
   attempts: number;
@@ -37,10 +39,12 @@ export const progress = (() => {
     }
   }
 
-  function troubleFonts(script: ScriptChoice) {
+  function rankFonts(script: ScriptChoice, view: FontStatsView) {
+    const showWeak = view === 'weak';
+    const direction = showWeak ? -1 : 1;
     return [...fontStats[script].values()]
-      .filter(({attempts, mistakes}) => attempts >= 3 && mistakes > 0)
-      .sort((a, b) => b.mistakes / b.attempts - a.mistakes / a.attempts ||
+      .filter(({attempts, mistakes}) => attempts >= 3 && (!showWeak || mistakes > 0))
+      .sort((a, b) => direction * (a.mistakes / a.attempts - b.mistakes / b.attempts) ||
         b.attempts - a.attempts || a.font.localeCompare(b.font))
       .slice(0, 5);
   }
@@ -181,7 +185,7 @@ export const progress = (() => {
   }
 
   return {
-    summary, selectQuestion, record, reset, troubleFonts,
+    summary, selectQuestion, record, reset, rankFonts,
     mistakes: (script: ScriptChoice) => summarizeMistakes(analysis, script)
   };
 })();

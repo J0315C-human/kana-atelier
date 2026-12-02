@@ -6,7 +6,8 @@ import {wordQuiz} from './words.js';
 import type {WordUnitMistake} from './words.js';
 
 const version = 3;
-const resultLimit = 5;
+const commonMistakeLimit = 10;
+const mixUpLimit = 10;
 
 interface CommonMistake {
   kana: string;
@@ -145,13 +146,13 @@ export function summarizeMistakes(analysis: SavedAnalysis, scriptChoice: ScriptC
   }
 
   return {
-    commonMistakes: mistakes.sort((a, b) => b.count - a.count).slice(0, resultLimit)
+    commonMistakes: mistakes.sort((a, b) => b.count - a.count).slice(0, commonMistakeLimit)
       .map(({kana, answer, script}) => ({
         prompt: script === 'katakana' ? kanaCatalog.toKatakana(kana) : kana,
         answer,
         expected: symbols.get(kana)?.romaji
       })),
-    mixUps: pairs.sort((a, b) => b.count - a.count).slice(0, resultLimit).map(pair => ({
+    mixUps: pairs.sort((a, b) => b.count - a.count).slice(0, mixUpLimit).map(pair => ({
       ...pair,
       firstReading: symbols.get(pair.first)?.romaji ?? '',
       secondReading: symbols.get(pair.second)?.romaji ?? ''

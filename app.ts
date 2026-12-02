@@ -1,6 +1,7 @@
 import {byId as $, findElement} from './scripts/dom.js';
 import {kanaCatalog} from './scripts/kana.js';
 import {progress} from './scripts/progress.js';
+import type {FontStatsView} from './scripts/progress.js';
 import {fontFamily} from './scripts/quiz-fonts.js';
 import {isScript} from './scripts/quiz-types.js';
 import type {Question, ScriptChoice} from './scripts/quiz-types.js';
@@ -34,6 +35,7 @@ interface PendingAction {
   const scriptButtons = document.querySelectorAll<HTMLButtonElement>('button[data-script]');
 
   let script: ScriptChoice = 'both';
+  let fontStatsView: FontStatsView = 'weak';
   let quiz: QuizState = {status: 'unavailable'};
   let quizTimer: number | undefined;
   let pendingAction: PendingAction | null = null;
@@ -187,11 +189,15 @@ interface PendingAction {
     showCorrect(answer, lastInputDuration);
   }
 
+  function renderFontStats() {
+    statsView.renderFontStats(progress.rankFonts(script, fontStatsView), fontStatsView);
+  }
+
   function renderProgress() {
     const summary = progress.summary(script);
     statsView.render(summary, script);
     statsView.renderAnalysis(summary.history, progress.mistakes(script));
-    statsView.renderTroubleFonts(progress.troubleFonts(script));
+    renderFontStats();
   }
 
   function showCorrect(answer: string, timeToAnswer: number) {
@@ -269,6 +275,10 @@ interface PendingAction {
   };
   $('mistakesView').onclick = () => {
     statsView.toggleMistakes(progress.summary(script).history, progress.mistakes(script).commonMistakes);
+  };
+  $('fontStatsView').onclick = () => {
+    fontStatsView = fontStatsView === 'weak' ? 'strong' : 'weak';
+    renderFontStats();
   };
   $('statsSort').onclick = () => statsView.toggleSort(progress.summary(script), script);
   $('metricToggle').onclick = () => statsView.toggleMetric(progress.summary(script), script);

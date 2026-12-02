@@ -121,13 +121,17 @@
         <p id="mix-ups-empty" class="empty-state">No two-way mix-ups yet.</p>
         <ol id="mix-ups" class="analysis-list" hidden></ol>
       </div>
-      <div class="trouble-fonts">
+      <div class="font-stats">
         <div class="section-heading">
-          <h3>Your trouble fonts</h3>
+          <div class="section-title-controls">
+            <h3>Font Stats</h3>
+            <button id="fontStatsView" class="sort-button" type="button" aria-controls="font-stats"
+              aria-label="Font Stats: Worst. Switch to Best.">Worst ↔</button>
+          </div>
         </div>
-        <p class="analysis-description">Fonts with the highest mistake rates after at least three answers</p>
-        <p id="trouble-fonts-empty" class="empty-state">No fonts meet the threshold yet.</p>
-        <ol id="trouble-fonts" class="analysis-list" hidden></ol>
+        <p id="font-stats-description" class="analysis-description" aria-live="polite">Fonts that trip you up the most</p>
+        <p id="font-stats-empty" class="empty-state">No fonts with misses and at least three answers yet.</p>
+        <ol id="font-stats" class="analysis-list" aria-describedby="font-stats-description" hidden></ol>
       </div>
     </section>
     <footer>

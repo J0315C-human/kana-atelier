@@ -307,7 +307,7 @@
 }
 
 .mix-ups,
-.trouble-fonts {
+.font-stats {
   margin-top: 14px;
 }
 
@@ -353,7 +353,7 @@
   align-items: center;
   justify-content: center;
   flex-wrap: wrap;
-  gap: 8px clamp(20px, 5vw, 36px);
+  gap: 8px clamp(10px, 2vw, 20px);
 }
 
 .analysis-symbol {
@@ -361,6 +361,12 @@
   gap: 4px;
   justify-items: center;
   text-align: center;
+}
+
+.mix-ups .analysis-symbol {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .analysis-kana {
@@ -408,12 +414,16 @@
   font-size: 14px;
 }
 
-.mistake-answer {
+.mistake-answer,
+.font-stat-rate.is-weak {
   color: #ff9fae;
+}
+
+.mistake-answer {
   font: 17px 'DM Mono', monospace;
 }
 
-.trouble-fonts li {
+.font-stats li {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
@@ -421,17 +431,17 @@
   gap: 8px 20px;
 }
 
-.trouble-font-name,
-.trouble-font-rate {
+.font-stat-name,
+.font-stat-rate {
   display: block;
 }
 
-.trouble-font-rate {
+.font-stat-rate {
   margin-top: 4px;
   color: var(--muted);
   font: 12px 'DM Mono', monospace;
 }
 
-.trouble-fonts .analysis-kana {
+.font-stats .analysis-kana {
   font-size: clamp(20px, 6vw, 29px);
 }

@@ -1,7 +1,7 @@
 import type {MistakeAnalysis} from './mistake-analysis.js';
 import {byId as $, findElement} from './dom.js';
 import {kanaCatalog} from './kana.js';
-import type {FontPerformance} from './progress.js';
+import type {FontPerformance, FontStatsView} from './progress.js';
 import type {Mistake, PracticeSummary, SpeedSummary, Summary} from './progress-data.js';
 import {fontFamily} from './quiz-fonts.js';
 import type {ScriptChoice} from './quiz-types.js';
@@ -39,7 +39,7 @@ export const statsView = (() => {
 
   function renderMistakes(history: readonly Mistake[], common: MistakeAnalysis['commonMistakes']) {
     const showHistory = mistakesView === 'history';
-    const entries = showHistory ? history.map(({script, kana, answer, expected}) => ({
+    const entries = showHistory ? history.slice(0, 10).map(({script, kana, answer, expected}) => ({
       prompt: script === 'katakana' ? kanaCatalog.toKatakana(kana) : kana,
       answer,
       expected
@@ -85,16 +85,29 @@ export const statsView = (() => {
     }));
   }
 
-  function renderTroubleFonts(fonts: readonly FontPerformance[]) {
-    renderList('trouble-fonts', fonts.map(({font, attempts, mistakes}) => {
+  function renderFontStats(fonts: readonly FontPerformance[], view: FontStatsView) {
+    const showWeak = view === 'weak';
+    const current = showWeak ? 'Worst' : 'Best';
+    const next = showWeak ? 'Best' : 'Worst';
+    const toggle = $('fontStatsView');
+    toggle.textContent = `${current} ↔`;
+    toggle.setAttribute('aria-label', `Font Stats: ${current}. Switch to ${next}.`);
+    const description = showWeak ? 'Fonts that trip you up the most' : "Fonts that you're the strongest with";
+    const descriptionElement = $('font-stats-description');
+    if (descriptionElement.textContent !== description) descriptionElement.textContent = description;
+    $('font-stats-empty').textContent = showWeak ? 'No fonts with misses and at least three answers yet.' : 'No fonts with at least three answers yet.';
+    renderList('font-stats', fonts.map(({font, attempts, mistakes}) => {
       const item = document.createElement('li');
       const preview = label('analysis-kana', 'だいじょうぶです');
       preview.lang = 'ja';
       preview.style.fontFamily = fontFamily(font);
-      const rate = Math.round(100 * mistakes / attempts);
+      const count = showWeak ? mistakes : attempts - mistakes;
+      const rate = Math.round(100 * count / attempts);
+      const outcome = showWeak ? 'missed' : 'correct';
       const info = document.createElement('div');
-      info.append(label('trouble-font-name', font),
-        label('trouble-font-rate', `${mistakes} of ${attempts} missed · ${rate}%`));
+      const result = label('font-stat-rate', `${rate}% ${outcome}`);
+      result.classList.toggle('is-weak', showWeak);
+      info.append(label('font-stat-name', font), result);
       item.append(info, preview);
       return item;
     }));
@@ -206,5 +219,5 @@ export const statsView = (() => {
     render(state, script);
   }
 
-  return {render, renderAnalysis, renderTroubleFonts, toggleMistakes, toggleSort, toggleMetric};
+  return {render, renderAnalysis, renderFontStats, toggleMistakes, toggleSort, toggleMetric};
 })();
